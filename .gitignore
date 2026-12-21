@@ -1,0 +1,7 @@
+.venv/
+.env
+__pycache__/
+*.pyc
+*.db
+generated_output.*
+pipeline_report.html
