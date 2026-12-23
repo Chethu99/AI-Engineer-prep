@@ -29,3 +29,6 @@ triage_audit_trail.json
 .DS_Store
 Thumbs.db
 .vscode/
+
+*.log
+incident_report.html
