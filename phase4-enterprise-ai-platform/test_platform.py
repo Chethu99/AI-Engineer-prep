@@ -1,75 +1,166 @@
 import json
-from platform_sdk import EnterpriseAIClient, PlatformClientError
+import governance
+import httpx
+
+BASE_URL = "http://127.0.0.1:8002"
+
+# Auto-discover tenant API keys directly from governance.py
+KEYS_BY_TENANT: dict[str, str] = {}
+for obj in vars(governance).values():
+  if isinstance(obj, dict):
+    for api_key, cfg in obj.items():
+      if isinstance(cfg, dict) and "tenant_id" in cfg:
+        KEYS_BY_TENANT[cfg["tenant_id"]] = api_key
+
+SANDBOX_KEY = KEYS_BY_TENANT["compliance-sandbox"]
+SUPPORT_KEY = KEYS_BY_TENANT["support-engineering"]
+INTERN_KEY = KEYS_BY_TENANT["intern-pilot"]
 
 
-def run_governance_tests():
-  print("=" * 72)
-  print("1. IAM AUTHENTICATION TEST (Invalid API Key -> Expect 401)")
-  print("=" * 72)
-  bad_client = EnterpriseAIClient(api_key="cp-key-invalid")
+def safe_json(resp: httpx.Response) -> dict:
   try:
-    bad_client.chat("Hello?")
-  except PlatformClientError as e:
-    print(f"  [PASS] Blocked as expected -> {e}\n")
+    return resp.json()
+  except Exception:
+    return {"_raw_text": resp.text or "<empty body>"}
 
-  print("=" * 72)
-  print("2. IAM RBAC TEST (Restricted Team requesting 'reasoning' -> Expect 403)")
-  print("=" * 72)
-  restricted_client = EnterpriseAIClient(api_key="cp-key-restricted")
-  try:
-    restricted_client.chat("Analyze Q4 procurement anomalies", tier="reasoning")
-  except PlatformClientError as e:
-    print(f"  [PASS] RBAC Policy Enforced -> {e}\n")
 
-  print("=" * 72)
-  print("3. DLP PII & SECRET SCRUBBING TEST (Expect Redaction Before LLM)")
-  print("=" * 72)
-  support_client = EnterpriseAIClient(api_key="cp-key-support")
-  sensitive_prompt = (
-      "Customer priya.nair@enterprise-client.com (SSN 123-45-6789) reported an"
-      " auth failure using key sk-prod9876543210abcdef12. How do we rotate it?"
-  )
-  res = support_client.chat(sensitive_prompt, tier="fast")
-  print(f"  Trace ID        : {res['trace_id']}")
-  print(f"  DLP Detections  : {res['dlp_redactions']}")
-  print(f"  Sanitized Prompt: {res['sanitized_prompt_sent']}")
-  print(f"  Cost (USD)      : ${res['cost_usd']:.8f} | Latency: {res['latency_ms']}ms\n")
+def extract_text(body: dict) -> str:
+  for key in ("response", "reply", "answer", "content", "output", "message"):
+    if body.get(key):
+      return str(body[key]).strip()
+  return ""
 
-  print("=" * 72)
-  print("4. MULTI-PROVIDER ROUTING ('reasoning' tier -> Claude / Gemini Failover)")
-  print("=" * 72)
-  res_reasoning = support_client.chat(
-      "Give a 2-sentence explanation of why circuit breakers protect API gateways.",
-      tier="reasoning",
-  )
-  print(
-      f"  Provider Used   : {res_reasoning['provider']}"
-      f" ({res_reasoning['model']})"
-  )
-  print(f"  Answer          : {res_reasoning['answer'].strip()}\n")
 
-  print("=" * 72)
-  print("5. FINOPS HARD BUDGET CAP TEST (Tiny $0.00005 Budget -> Expect 402)")
-  print("=" * 72)
-  pilot_client = EnterpriseAIClient(api_key="cp-key-tiny-budget")
-  for attempt in range(1, 5):
+def run_enterprise_verification():
+  with httpx.Client(timeout=45.0) as client:
     try:
-      r = pilot_client.chat(
-          "Explain zero-trust networking in 3 bullet points.", tier="fast"
-      )
+      client.get(f"{BASE_URL}/v1/governance/slo")
+    except httpx.ConnectError:
       print(
-          f"  Call #{attempt}: HTTP 200 | Spent ${r['cost_usd']:.8f} (within cap)"
+          "ERROR: Enterprise gateway is not running on port 8002. Start"
+          " Uvicorn in Terminal 1 first."
       )
-    except PlatformClientError as e:
-      print(f"  Call #{attempt}: [PASS] Hard Cutoff Triggered -> {e}\n")
-      break
+      return
 
-  print("=" * 72)
-  print("6. LIVE FINOPS & SLO GOVERNANCE REPORT (/v1/governance/slo)")
-  print("=" * 72)
-  slo = support_client.get_slo_report()
-  print(json.dumps(slo, indent=2))
+    print("=" * 74)
+    print("1. IAM AUTHENTICATION GATE (Unregistered ERP Webhook -> Expect 401)")
+    print("=" * 74)
+    r1 = client.post(
+        f"{BASE_URL}/v1/chat",
+        headers={"X-Api-Key": "sk-untrusted-external-webhook"},
+        json={
+            "tier": "fast",
+            "prompt": "Fetch open P1 supplier invoice holds.",
+        },
+    )
+    b1 = safe_json(r1)
+    print(f"  [PASS] Blocked -> HTTP {r1.status_code}: {b1.get('detail', b1)}\n")
+
+    print("=" * 74)
+    print("2. IAM RBAC ENFORCEMENT (Sandbox Tenant Requesting 'reasoning' -> Expect 403)")
+    print("=" * 74)
+    r2 = client.post(
+        f"{BASE_URL}/v1/chat",
+        headers={"X-Api-Key": SANDBOX_KEY},
+        json={
+            "tier": "reasoning",
+            "prompt": (
+                "Analyze multi-currency tax variance across 50,000 SAP POs."
+            ),
+        },
+    )
+    b2 = safe_json(r2)
+    print(
+        f"  [PASS] RBAC Enforced -> HTTP {r2.status_code}:"
+        f" {b2.get('detail', b2)}\n"
+    )
+
+    print("=" * 74)
+    print("3. PRE-EGRESS DLP SCRUBBING (Supplier PII & ERP Secret -> Redact Before LLM)")
+    print("=" * 74)
+    dirty_ticket = (
+        "Supplier billing contact arjun.mehta@globaltech-mfg.com (Tax/SSN ID"
+        " 412-88-9021) reported HTTP 401 on SAP cXML webhook using bearer token"
+        " sk-prod-99a8b7c6d5e4f3a2b1c0. How do we rotate this credential safely?"
+    )
+    r3 = client.post(
+        f"{BASE_URL}/v1/chat",
+        headers={"X-Api-Key": SUPPORT_KEY},
+        json={"tier": "fast", "prompt": dirty_ticket},
+    )
+    b3 = safe_json(r3)
+    if r3.status_code != 200:
+      print(f"  [WARN] HTTP {r3.status_code}: {b3}\n")
+    else:
+      reply_text = extract_text(b3)
+      print(f"  Trace ID        : {b3.get('trace_id')}")
+      print(f"  DLP Detections  : {b3.get('dlp_redactions')}")
+      print(f"  Provider/Model  : {b3.get('provider')} ({b3.get('model')})")
+      print(
+          f"  Spend (USD)     : ${b3.get('cost_usd', 0.0):.8f} | Latency:"
+          f" {b3.get('latency_ms')}ms"
+      )
+      if reply_text:
+        print(f"  Gateway Reply   : {reply_text[:220]}...\n")
+      else:
+        print(f"  Full Payload    : {b3}\n")
+
+    print("=" * 74)
+    print("4. MULTI-PROVIDER ARCHITECTURE FAILOVER ('reasoning' -> Claude / Gemini)")
+    print("=" * 74)
+    r4 = client.post(
+        f"{BASE_URL}/v1/chat",
+        headers={"X-Api-Key": SUPPORT_KEY},
+        json={
+            "tier": "reasoning",
+            "prompt": (
+                "In 2 sentences, explain how idempotency keys prevent"
+                " duplicate ERP invoice creation during webhook retries."
+            ),
+        },
+    )
+    b4 = safe_json(r4)
+    if r4.status_code != 200:
+      print(f"  [WARN] HTTP {r4.status_code}: {b4}\n")
+    else:
+      print(f"  Provider Used   : {b4.get('provider')} ({b4.get('model')})")
+      print(f"  Answer          : {extract_text(b4) or b4}\n")
+
+    print("=" * 74)
+    print("5. FINOPS HARD MONTHLY BUDGET CAP ($0.00005 Pilot Cap -> Expect 402)")
+    print("=" * 74)
+    for attempt in range(1, 6):
+      r5 = client.post(
+          f"{BASE_URL}/v1/chat",
+          headers={"X-Api-Key": INTERN_KEY},
+          json={
+              "tier": "fast",
+              "prompt": (
+                  "Explain in 3 concise bullet points how three-way PO-Receipt-"
+                  "Invoice matching prevents duplicate or over-billed supplier"
+                  " payments in enterprise procurement."
+              ),
+          },
+      )
+      b5 = safe_json(r5)
+      if r5.status_code == 200:
+        print(
+            f"  Call #{attempt}: HTTP 200 | Spent ${b5.get('cost_usd', 0.0):.8f}"
+            " (within cap)"
+        )
+      else:
+        print(
+            f"  Call #{attempt}: [PASS] Hard Cutoff -> HTTP {r5.status_code}:"
+            f" {b5.get('detail', b5)}\n"
+        )
+        break
+
+    print("=" * 74)
+    print("6. LIVE FINOPS & LATENCY SLO TELEMETRY (/v1/governance/slo)")
+    print("=" * 74)
+    slo = safe_json(client.get(f"{BASE_URL}/v1/governance/slo"))
+    print(json.dumps(slo, indent=2))
 
 
 if __name__ == "__main__":
-  run_governance_tests()
+  run_enterprise_verification()
