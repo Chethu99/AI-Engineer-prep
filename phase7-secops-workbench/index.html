@@ -1,0 +1,435 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aegis CloudSec — AWS GuardDuty &amp; IAM Incident Workbench</title>
+  <style>
+    :root {
+      --navy-900: #0F172A;
+      --sky-700: #0369A1;
+      --sky-600: #0284C7;
+      --sky-100: #E0F2FE;
+      --sky-50: #F0F9FF;
+      --amber-500: #F59E0B;
+      --amber-400: #FBBF24;
+      --amber-100: #FEF3C7;
+      --bg-page: #F4F6F9;
+      --bg-white: #FFFFFF;
+      --bg-subtle: #F1F5F9;
+      --border-light: #E2E8F0;
+      --border-med: #CBD5E1;
+      --text-main: #1E293B;
+      --text-sub: #475569;
+      --text-muted: #64748B;
+      --ok-bg: #ECFDF5; --ok-text: #065F46; --ok-border: #A7F3D0;
+      --err-bg: #FEF2F2; --err-text: #991B1B; --err-border: #FECACA;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: var(--font-sans); background: var(--bg-page); color: var(--text-main); font-size: 13px; }
+    .primary-nav {
+      background: var(--navy-900); color: #FFF; padding: 8px 24px 8px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .nav-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 8px; padding-right: 12px; border-right: 1px solid #334155; font-weight: 700; font-size: 15px; }
+    .brand-badge { width: 26px; height: 26px; border-radius: 6px; background: var(--sky-600); display: grid; place-items: center; box-shadow: inset 0 -3px 0 var(--amber-400); }
+    .top-btn { background: transparent; border: none; color: #CBD5E1; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 500; cursor: pointer; }
+    .top-btn:hover { background: #1E293B; color: #FFF; }
+    .top-btn.active { background: var(--sky-600); color: #FFF; font-weight: 600; }
+    .nav-right { display: flex; align-items: center; gap: 8px; }
+    .db-pill { background: #064E3B; color: #A7F3D0; border: 1px solid #059669; padding: 4px 9px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+    .pulse-btn { background: var(--amber-400); color: var(--navy-900); border: none; padding: 6px 11px; border-radius: 6px; font-weight: 700; font-size: 12px; cursor: pointer; }
+    .sub-nav { background: var(--bg-white); border-bottom: 1px solid var(--border-med); padding: 0 24px; display: flex; gap: 22px; overflow-x: auto; }
+    .sub-btn { background: transparent; border: none; border-bottom: 3px solid transparent; padding: 11px 2px 9px; font-size: 13px; font-weight: 500; color: var(--text-sub); cursor: pointer; white-space: nowrap; }
+    .sub-btn.active { color: var(--text-main); font-weight: 700; border-bottom-color: var(--amber-500); }
+    .container { max-width: 1360px; margin: 0 auto; padding: 22px 24px 40px; }
+    .page-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+    .page-title { font-size: 23px; font-weight: 500; }
+    .page-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+    @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-card { background: var(--bg-white); border: 1px solid var(--border-light); border-top: 3px solid var(--sky-600); border-radius: 6px; padding: 14px 16px; }
+    .kpi-card.amber { border-top-color: var(--amber-500); }
+    .kpi-label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
+    .kpi-val { font-size: 22px; font-weight: 700; margin-top: 4px; }
+    .kpi-meta { font-size: 12px; color: var(--text-sub); margin-top: 2px; }
+    .card-table { background: var(--bg-white); border: 1px solid var(--border-light); border-radius: 6px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; padding: 10px 14px; font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-sub); background: #F8FAFC; border-bottom: 1px solid var(--border-med); }
+    td { padding: 11px 14px; border-bottom: 1px solid var(--border-light); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr.clickable { cursor: pointer; }
+    tr.clickable:hover { background: var(--sky-50); }
+    .mono { font-family: var(--font-mono); font-size: 12px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+    .b-crit { background: var(--err-bg); color: var(--err-text); border: 1px solid var(--err-border); }
+    .b-warn { background: var(--amber-100); color: #92400E; border: 1px solid #FDE68A; }
+    .b-ok { background: var(--ok-bg); color: var(--ok-text); border: 1px solid var(--ok-border); }
+    .b-sky { background: var(--sky-100); color: var(--sky-700); border: 1px solid #BAE6FD; }
+    .btn { padding: 7px 13px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid transparent; }
+    .btn-primary { background: var(--sky-600); color: #FFF; }
+    .btn-secondary { background: #FFF; color: var(--text-main); border-color: var(--border-med); }
+    .btn-amber { background: var(--amber-400); color: var(--navy-900); }
+    .btn-xs { padding: 4px 8px; font-size: 11px; }
+    .drawer-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.45); display: none; justify-content: flex-end; z-index: 50; }
+    .drawer-backdrop.open { display: flex; }
+    .drawer { width: 100%; max-width: 500px; background: #FFF; height: 100%; display: flex; flex-direction: column; overflow-y: auto; }
+    .drawer-head { padding: 16px 20px; background: var(--navy-900); color: #FFF; border-bottom: 3px solid var(--amber-400); display: flex; justify-content: space-between; align-items: center; }
+    .drawer-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+    .trace { background: #F8FAFC; border: 1px solid var(--border-med); border-left: 3px solid var(--amber-500); padding: 10px; font-family: var(--font-mono); font-size: 11px; white-space: pre-wrap; margin-top: 8px; }
+    .input, .select { border: 1px solid var(--border-med); border-radius: 4px; padding: 6px 10px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header class="primary-nav">
+    <div class="nav-left">
+      <div class="brand"><div class="brand-badge">&#128737;</div><span>Aegis CloudSec</span></div>
+      <button class="top-btn active" data-top="findings">Findings</button>
+      <button class="top-btn" data-top="playbooks">Playbooks</button>
+      <button class="top-btn" data-top="assets">Assets &amp; IAM</button>
+      <button class="top-btn" data-top="governance">Governance</button>
+    </div>
+    <div class="nav-right">
+      <span class="db-pill" id="dbBadge">aegis_secops.db</span>
+      <button class="btn btn-xs btn-secondary" id="resetBtn">Reset DB</button>
+      <button class="pulse-btn" id="openCopilotBtn">&#9889; Aegis SecOps AI</button>
+    </div>
+  </header>
+  <nav class="sub-nav" id="subNav"></nav>
+  <main class="container" id="mainView"></main>
+
+  <div class="drawer-backdrop" id="detailDrawer">
+    <div class="drawer">
+      <div class="drawer-head">
+        <div><div style="font-size:11px; opacity:0.8;">AWS GuardDuty Finding</div><div style="font-size:16px; font-weight:700;" id="dTitle"></div></div>
+        <button class="btn btn-xs btn-amber" onclick="document.getElementById('detailDrawer').classList.remove('open')">Close</button>
+      </div>
+      <div class="drawer-body" id="dBody"></div>
+    </div>
+  </div>
+
+  <div class="drawer-backdrop" id="copilotDrawer">
+    <div class="drawer">
+      <div class="drawer-head">
+        <div><div style="font-size:11px; opacity:0.8;">Bounded SecOps Triage Agent</div><div style="font-size:16px; font-weight:700;">Aegis SecOps AI</div></div>
+        <button class="btn btn-xs btn-amber" onclick="document.getElementById('copilotDrawer').classList.remove('open')">Close</button>
+      </div>
+      <div class="drawer-body">
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <button class="btn btn-xs btn-secondary" onclick="runCopilot('triage')">Triage Active Findings</button>
+          <button class="btn btn-xs btn-secondary" onclick="runCopilot('redteam')">Test AWS Key &amp; SQL Guardrail</button>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <input class="input" id="customQuery" style="flex:1;" placeholder="Ask about IAM keys, GuardDuty alerts, or CloudTrail..." />
+          <button class="btn btn-primary" onclick="runCopilot(document.getElementById('customQuery').value || 'triage')">Run</button>
+        </div>
+        <div id="copilotOut" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MENUS = {
+      findings: [
+        { id: "active", label: "Active GuardDuty Alerts" },
+        { id: "trail", label: "CloudTrail Forensics" },
+        { id: "closed", label: "Contained & Suppressed" }
+      ],
+      playbooks: [
+        { id: "approvals", label: "Pending Blast-Radius Approvals" },
+        { id: "soar", label: "Deterministic SOAR Rules" },
+        { id: "simulate", label: "Simulate GuardDuty Event" }
+      ],
+      assets: [
+        { id: "iam", label: "IAM Identities & Keys" },
+        { id: "accounts", label: "AWS Account Boundaries" },
+        { id: "blast", label: "Blast-Radius Tiering" }
+      ],
+      governance: [
+        { id: "policies", label: "SecOps & AI Guardrails" },
+        { id: "audit", label: "Immutable Security Audit" },
+        { id: "finops", label: "LLM FinOps & Latency" }
+      ]
+    };
+
+    let STATE = null;
+    let topKey = "findings";
+    let subKey = "active";
+
+    async function api(path, opts = {}) {
+      const r = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
+      return r.json();
+    }
+
+    async function init() {
+      STATE = await api("/api/bootstrap");
+      document.getElementById("dbBadge").textContent = `DB: ${STATE.dbFile}`;
+      setNav("findings", "active");
+    }
+
+    function setNav(t, s = null) {
+      topKey = t;
+      subKey = s || MENUS[t][0].id;
+      document.querySelectorAll(".top-btn").forEach(b => b.classList.toggle("active", b.dataset.top === t));
+      const bar = document.getElementById("subNav");
+      bar.innerHTML = MENUS[t].map(m => `<button class="sub-btn ${m.id === subKey ? "active" : ""}" data-sub="${m.id}">${m.label}</button>`).join("");
+      bar.querySelectorAll(".sub-btn").forEach(b => b.addEventListener("click", () => { subKey = b.dataset.sub; setNav(topKey, subKey); }));
+      render();
+    }
+
+    function sevBadge(s) {
+      if (s === "CRITICAL") return `<span class="badge b-crit">CRITICAL</span>`;
+      if (s === "HIGH") return `<span class="badge b-warn">HIGH</span>`;
+      return `<span class="badge b-sky">${s}</span>`;
+    }
+
+    function render() {
+      if (!STATE) return;
+      const el = document.getElementById("mainView");
+
+      if (topKey === "findings" && subKey === "active") {
+        const open = STATE.findings.filter(f => f.status !== "Contained" && f.status !== "Auto-Suppressed");
+        const crit = open.filter(f => f.severity === "CRITICAL").length;
+        const quar = STATE.iam.filter(i => i.status === "Quarantined").length;
+        el.innerHTML = `
+          <div class="page-header">
+            <div><h1 class="page-title">Active AWS GuardDuty Alerts</h1><div class="page-sub">Live findings persisted in <code>aegis_secops.db</code></div></div>
+            <button class="btn btn-amber" onclick="runCopilot('triage')">&#9889; AI Triage Open Alerts</button>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-card amber"><div class="kpi-label">Critical Findings</div><div class="kpi-val">${crit}</div><div class="kpi-meta">Production IAM &amp; RDS</div></div>
+            <div class="kpi-card"><div class="kpi-label">Open Queue</div><div class="kpi-val">${open.length}</div><div class="kpi-meta">Awaiting containment</div></div>
+            <div class="kpi-card amber"><div class="kpi-label">Quarantined IAM Principals</div><div class="kpi-val">${quar}</div><div class="kpi-meta">Revoked keys in SQLite</div></div>
+            <div class="kpi-card"><div class="kpi-label">Fast-Path Suppression</div><div class="kpi-val">$0.00</div><div class="kpi-meta">Low-sev recon filtered</div></div>
+          </div>
+          <div class="card-table">
+            <table>
+              <thead><tr><th>Finding ID</th><th>Severity</th><th>Type</th><th>Account</th><th>Resource</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody>
+                ${open.map(f => `
+                  <tr class="clickable" onclick="openFinding('${f.id}')">
+                    <td class="mono" style="font-weight:700; color:var(--sky-700);">${f.id}</td>
+                    <td>${sevBadge(f.severity)}</td>
+                    <td><strong>${f.finding_type}</strong></td>
+                    <td class="mono">${f.account}</td>
+                    <td class="mono">${f.resource}</td>
+                    <td><span class="badge b-warn">${f.status}</span></td>
+                    <td><button class="btn btn-xs btn-primary" onclick="event.stopPropagation(); containFinding('${f.id}')">Approve Containment</button></td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>`;
+        return;
+      }
+
+      if (topKey === "findings" && subKey === "trail") {
+        el.innerHTML = `
+          <div class="page-header"><div><h1 class="page-title">CloudTrail Forensics</h1><div class="page-sub">Correlated API calls from <code>cloudtrail_events</code></div></div></div>
+          <div class="card-table"><table>
+            <thead><tr><th>Event ID</th><th>Time</th><th>Principal</th><th>API Action</th><th>Source IP</th><th>Target Resource</th><th>Result</th></tr></thead>
+            <tbody>${STATE.trail.map(t => `<tr><td class="mono">${t.event_id}</td><td class="mono">${t.event_time}</td><td><strong>${t.principal}</strong></td><td class="mono">${t.event_name}</td><td class="mono">${t.source_ip}</td><td class="mono">${t.target_resource}</td><td><span class="badge b-ok">${t.result}</span></td></tr>`).join("")}</tbody>
+          </table></div>`;
+        return;
+      }
+
+      if (topKey === "findings" && subKey === "closed") {
+        const closed = STATE.findings.filter(f => f.status === "Contained" || f.status === "Auto-Suppressed");
+        el.innerHTML = `
+          <div class="page-header"><div><h1 class="page-title">Contained &amp; Suppressed Findings</h1></div></div>
+          <div class="card-table"><table>
+            <thead><tr><th>ID</th><th>Severity</th><th>Type</th><th>Resource</th><th>Resolution Status</th><th>Plan</th></tr></thead>
+            <tbody>${closed.map(f => `<tr><td class="mono">${f.id}</td><td>${sevBadge(f.severity)}</td><td>${f.finding_type}</td><td class="mono">${f.resource}</td><td><span class="badge b-ok">${f.status}</span></td><td>${f.remediation_plan}</td></tr>`).join("")}</tbody>
+          </table></div>`;
+        return;
+      }
+
+      if (topKey === "playbooks" && subKey === "approvals") {
+        const pending = STATE.findings.filter(f => f.status === "Pending Approval");
+        el.innerHTML = `
+          <div class="page-header"><div><h1 class="page-title">Pending Blast-Radius Approvals</h1><div class="page-sub">Production IAM and RDS remediations requiring human SecOps sign-off</div></div></div>
+          <div class="card-table"><table>
+            <thead><tr><th>Finding</th><th>Blast Radius</th><th>Summary</th><th>Remediation Playbook</th><th>Action</th></tr></thead>
+            <tbody>${pending.length === 0 ? `<tr><td colspan="5" style="padding:20px; text-align:center;">No pending approvals.</td></tr>` : pending.map(p => `<tr><td class="mono"><strong>${p.id}</strong></td><td><span class="badge b-crit">${p.blast_radius}</span></td><td>${p.summary}</td><td>${p.remediation_plan}</td><td><button class="btn btn-xs btn-primary" onclick="containFinding('${p.id}')">Execute Playbook</button></td></tr>`).join("")}</tbody>
+          </table></div>`;
+        return;
+      }
+
+      if (topKey === "playbooks" && subKey === "soar") {
+        el.innerHTML = `
+          <div class="page-header"><div><h1 class="page-title">Deterministic SOAR Rules</h1><div class="page-sub">Zero-LLM fast-path containment &amp; suppression gates</div></div></div>
+          <div class="card-table"><table>
+            <thead><tr><th>Rule ID</th><th>Trigger Condition</th><th>Execution Engine</th><th>LLM Cost</th><th>State</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">SOAR-LOW-01</td><td>Severity == LOW &amp; SecurityGroup == DROP</td><td>Python Deterministic Rule</td><td class="mono">$0.00</td><td><span class="badge b-ok">Active</span></td></tr>
+              <tr><td class="mono">DLP-KEY-01</td><td>Regex match AKIA[0-9A-Z]{16} in payload</td><td>Pre-Egress Scrubber</td><td class="mono">$0.00</td><td><span class="badge b-ok">Active</span></td></tr>
+              <tr><td class="mono">SEC-GATE-01</td><td>Production IAM or RDS mutation</td><td>Human Escalation Gate</td><td class="mono">Gated</td><td><span class="badge b-warn">Enforced</span></td></tr>
+            </tbody>
+          </table></div>`;
+        return;
+      }
+
+      if (topKey === "playbooks" && subKey === "simulate") {
+        el.innerHTML = `
+          <div class="page-header"><div><h1 class="page-title">Simulate Live AWS GuardDuty Event</h1><div class="page-sub">Inject a finding into SQLite to test deterministic vs. human-gated routing</div></div></div>
+          <div class="card-table" style="padding:18px; max-width:620px; display:flex; flex-direction:column; gap:10px;">
+            <label><strong>Severity</strong></label>
+            <select class="select" id="simSev"><option value="CRITICAL">CRITICAL (Escalates to Human Gate)</option><option value="HIGH">HIGH (Escalates to Human Gate)</option><option value="LOW">LOW (Auto-Suppressed at $0.00)</option></select>
+            <label><strong>Finding Type</strong></label>
+            <input class="input" id="simType" value="PrivilegeEscalation:IAMUser/AdministrativePermissions" />
+            <label><strong>Target Resource ARN</strong></label>
+            <input class="input" id="simRes" value="arn:aws:iam::482910448192:user/svc-deploy-bot" />
+            <label><strong>Telemetry Summary</strong></label>
+            <input class="input" id="simSum" value="Attached AdministratorAccess policy outside change window." />
+            <button class="btn btn-primary" onclick="submitSim()">Ingest Finding into SQLite</button>
+          </div>`;
+        return;
+      }
+
+      if (topKey === "assets" && subKey === "iam") {
+        el.innerHTML = `
+          <div class="page-header"><div><h1 class="page-title">IAM Identities &amp; Access Keys</h1><div class="page-sub">Toggle live quarantine status in <code>iam_identities</code> table</div></div></div>
+          <div class="card-table"><table>
+            <thead><tr><th>Principal ID</th><th>Name</th><th>Type</th><th>Account</th><th>Access Key</th><th>Risk</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>${STATE.iam.map(i => `<tr><td class="mono">${i.principal_id}</td><td><strong>${i.name}</strong></td><td>${i.principal_type}</td><td class="mono">${i.account}</td><td class="mono">${i.access_key}</td><td>${sevBadge(i.risk_level.toUpperCase())}</td><td><span class="badge ${i.status === "Quarantined" ? "b-crit" : "b-ok"}">${i.status}</span></td><td><button class="btn btn-xs btn-secondary" onclick="toggleIam('${i.principal_id}')">${i.status === "Quarantined" ? "Restore" : "Quarantine"}</button></td></tr>`).join("")}</tbody>
+          </table></div>`;
+        return;
+      }
+
+      if (topKey === "assets" && subKey === "accounts") {
+        el.innerHTML = `
+          <div class="page-header"><div><h1 class="page-title">AWS Account Boundaries</h1></div></div>
+          <div class="card-table"><table>
+            <thead><tr><th>Account ID</th><th>Alias</th><th>Environment</th><th>Region</th><th>GuardDuty</th></tr></thead>
+            <tbody>${STATE.accounts.map(a => `<tr><td class="mono">${a.account_id}</td><td><strong>${a.alias}</strong></td><td>${a.env}</td><td class="mono">${a.region}</td><td><span class="badge b-ok">${a.guardduty_status}</span></td></tr>`).join("")}</tbody>
+          </table></div>`;
+        return;
+      }
+
+      if (topKey === "assets" && subKey === "blast") {
+        el.innerHTML = `
+          <div class="page-header"><div><h1 class="page-title">Blast-Radius Tiering</h1></div></div>
+          <div class="card-table"><table>
+            <thead><tr><th>Tier</th><th>AWS Environment</th><th>Autonomous AI Authority</th></tr></thead>
+            <tbody>
+              <tr><td><span class="badge b-crit">Tier 0 (Critical)</span></td><td>Production RDS, KMS, Core IAM</td><td>Read-only triage; human approval mandatory for containment</td></tr>
+              <tr><td><span class="badge b-warn">Tier 1 (High)</span></td><td>Production S3 &amp; EKS Workloads</td><td>Automated alert enrichment; gated remediation</td></tr>
+              <tr><td><span class="badge b-sky">Tier 2 (Low)</span></td><td>Staging &amp; Sandbox Subnets</td><td>Deterministic SOAR auto-suppression permitted</td></tr>
+            </tbody>
+          </table></div>`;
+        return;
+      }
+
+      if (topKey === "governance" && subKey === "policies") {
+        const p = STATE.policies;
+        el.innerHTML = `
+          <div class="page-header"><div><h1 class="page-title">SecOps &amp; AI Guardrail Policies</h1></div><button class="btn btn-primary" onclick="savePol()">Save Policies</button></div>
+          <div class="card-table" style="padding:18px; display:flex; flex-direction:column; gap:10px; max-width:560px;">
+            <label><input type="checkbox" id="pLow" ${p.autoContainLow ? "checked" : ""}/> Auto-suppress LOW severity recon findings ($0.00 LLM cost)</label>
+            <label><input type="checkbox" id="pIam" ${p.requireHumanProdIam ? "checked" : ""}/> Require human approval before Production IAM/RDS quarantine</label>
+            <label><input type="checkbox" id="pDlp" ${p.secretRedactionEnabled ? "checked" : ""}/> Pre-egress AWS Access Key (AKIA...) &amp; PII redaction</label>
+            <label><input type="checkbox" id="pSql" ${p.sqlFirewallEnabled ? "checked" : ""}/> Read-only MCP SQL mutation firewall</label>
+          </div>`;
+        return;
+      }
+
+      if (topKey === "governance" && subKey === "audit") {
+        el.innerHTML = `
+          <div class="page-header"><div><h1 class="page-title">Immutable Security Audit Trail</h1><div class="page-sub">Live rows from <code>audit_logs</code></div></div></div>
+          <div class="card-table"><table>
+            <thead><tr><th>Time</th><th>Actor</th><th>Target</th><th>Action</th><th>Engine</th><th>Status</th></tr></thead>
+            <tbody>${STATE.auditLogs.map(l => `<tr><td class="mono">${l.log_time}</td><td><strong>${l.actor}</strong></td><td class="mono">${l.target}</td><td>${l.action}</td><td class="mono">${l.engine}</td><td><span class="badge b-sky">${l.status}</span></td></tr>`).join("")}</tbody>
+          </table></div>`;
+        return;
+      }
+
+      if (topKey === "governance" && subKey === "finops") {
+        el.innerHTML = `
+          <div class="page-header"><div><h1 class="page-title">SecOps AI FinOps &amp; Latency</h1></div></div>
+          <div class="kpi-grid">
+            <div class="kpi-card"><div class="kpi-label">Deterministic Suppression</div><div class="kpi-val">68%</div><div class="kpi-meta">$0.00 token cost on noise</div></div>
+            <div class="kpi-card amber"><div class="kpi-label">Secret Leaks Prevented</div><div class="kpi-val">100%</div><div class="kpi-meta">AKIA keys scrubbed pre-egress</div></div>
+            <div class="kpi-card"><div class="kpi-label">Fast-Path Latency</div><div class="kpi-val">&lt; 3 ms</div><div class="kpi-meta">Local SQLite + Python rules</div></div>
+            <div class="kpi-card amber"><div class="kpi-label">Audit Events Logged</div><div class="kpi-val">${STATE.auditLogs.length}</div><div class="kpi-meta">Persisted in aegis_secops.db</div></div>
+          </div>`;
+      }
+    }
+
+    function openFinding(id) {
+      const f = STATE.findings.find(x => x.id === id);
+      document.getElementById("dTitle").textContent = `${f.id} — ${f.finding_type}`;
+      document.getElementById("dBody").innerHTML = `
+        <div><strong>Account:</strong> <span class="mono">${f.account}</span> &bull; <strong>Status:</strong> ${f.status}</div>
+        <div><strong>Resource:</strong> <div class="mono">${f.resource}</div></div>
+        <div><strong>Summary:</strong><div class="trace">${f.summary}</div></div>
+        <div><strong>Playbook:</strong><div class="trace">${f.remediation_plan}</div></div>
+        ${f.status !== "Contained" ? `<button class="btn btn-primary" onclick="containFinding('${f.id}'); document.getElementById('detailDrawer').classList.remove('open');">Approve &amp; Execute Containment</button>` : ""}
+      `;
+      document.getElementById("detailDrawer").classList.add("open");
+    }
+
+    async function containFinding(id) {
+      const res = await api(`/api/findings/${id}/contain`, { method: "POST" });
+      STATE = res.data;
+      render();
+    }
+
+    async function toggleIam(id) {
+      const res = await api(`/api/iam/${id}/quarantine`, { method: "POST" });
+      STATE = res.data;
+      render();
+    }
+
+    async function submitSim() {
+      const res = await api("/api/findings/simulate", {
+        method: "POST",
+        body: JSON.stringify({
+          severity: document.getElementById("simSev").value,
+          finding_type: document.getElementById("simType").value,
+          resource: document.getElementById("simRes").value,
+          account: "prod-core-4829",
+          summary: document.getElementById("simSum").value
+        })
+      });
+      STATE = res.data;
+      setNav("findings", "active");
+    }
+
+    async function savePol() {
+      const res = await api("/api/policies", {
+        method: "PUT",
+        body: JSON.stringify({
+          autoContainLow: document.getElementById("pLow").checked,
+          requireHumanProdIam: document.getElementById("pIam").checked,
+          secretRedactionEnabled: document.getElementById("pDlp").checked,
+          sqlFirewallEnabled: document.getElementById("pSql").checked
+        })
+      });
+      STATE = res.data;
+      render();
+    }
+
+    async function runCopilot(mode) {
+      document.getElementById("copilotDrawer").classList.add("open");
+      const res = await api("/api/copilot/run", { method: "POST", body: JSON.stringify({ mode }) });
+      STATE = res.data;
+      render();
+      document.getElementById("copilotOut").innerHTML = `
+        <div style="background:var(--sky-50); border:1px solid #BAE6FD; padding:12px; border-radius:6px;">
+          <strong>${res.title}</strong>
+          <div style="margin-top:4px;">${res.answer}</div>
+          <details open style="margin-top:8px;"><summary style="font-size:11px; font-weight:700; cursor:pointer;">Inspect SecOps DLP &amp; SQL Trace</summary><div class="trace">${res.trace}</div></details>
+        </div>` + document.getElementById("copilotOut").innerHTML;
+    }
+
+    document.querySelectorAll(".top-btn").forEach(b => b.addEventListener("click", () => setNav(b.dataset.top)));
+    document.getElementById("openCopilotBtn").addEventListener("click", () => document.getElementById("copilotDrawer").classList.add("open"));
+    document.getElementById("resetBtn").addEventListener("click", async () => { const r = await api("/api/reset-db", { method: "POST" }); STATE = r.data; render(); });
+
+    init();
+  </script>
+</body>
+</html>
