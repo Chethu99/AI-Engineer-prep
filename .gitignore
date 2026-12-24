@@ -32,3 +32,6 @@ Thumbs.db
 
 *.log
 incident_report.html
+
+*.db
+__pycache__/

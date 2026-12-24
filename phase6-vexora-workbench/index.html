@@ -1,0 +1,1713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vexora SpendOS — GlobalTech Manufacturing Production Instance</title>
+  <style>
+    :root {
+      --sky-800: #075985;
+      --sky-700: #0369A1;
+      --sky-600: #0284C7;
+      --sky-500: #0EA5E9;
+      --sky-100: #E0F2FE;
+      --sky-50: #F0F9FF;
+
+      --yellow-500: #EAB308;
+      --yellow-400: #FACC15;
+      --yellow-300: #FDE047;
+      --yellow-100: #FEF9C3;
+      --yellow-50: #FEFCE8;
+
+      --bg-page: #F5F7FA;
+      --bg-white: #FFFFFF;
+      --bg-subtle: #F1F5F9;
+      --border-light: #E2E8F0;
+      --border-med: #CBD5E1;
+
+      --text-main: #1E293B;
+      --text-sub: #475569;
+      --text-muted: #64748B;
+
+      --ok-bg: #ECFDF5;
+      --ok-text: #065F46;
+      --ok-border: #A7F3D0;
+
+      --warn-bg: #FEF9C3;
+      --warn-text: #854D0E;
+      --warn-border: #FDE047;
+
+      --err-bg: #FEF2F2;
+      --err-text: #991B1B;
+      --err-border: #FECACA;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-size: 13px;
+      line-height: 1.45;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Coupa-Style Primary Header Bar */
+    .primary-nav {
+      background: var(--bg-white);
+      border-bottom: 1px solid var(--border-light);
+      padding: 6px 32px 6px 14px;
+      min-min-min-height: 54px; flex-wrap: wrap; padding-top: 6px; padding-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+      overflow-x: auto;
+    }
+
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-right: 8px;
+      margin-right: 2px;
+      border-right: 1px solid var(--border-light);
+      color: var(--text-main);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .logo-square {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: var(--sky-600);
+      display: grid;
+      place-items: center;
+      box-shadow: inset 0 -3px 0 var(--yellow-400);
+    }
+
+    .brand-name { font-weight: 700; font-size: 15px; letter-spacing: -0.02em; white-space: nowrap; }
+
+    .home-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-sub);
+      padding: 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .home-btn:hover { background: var(--bg-subtle); color: var(--sky-600); }
+
+    .top-menu-btn {
+      background: transparent;
+      border: none;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-main);
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.12s ease;
+    }
+    .top-menu-btn:hover { background: var(--sky-50); color: var(--sky-700); }
+    .top-menu-btn.active { background: var(--sky-600); color: #FFFFFF; font-weight: 600; }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .db-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ok-text);
+      background: var(--ok-bg);
+      padding: 5px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--ok-border);
+      white-space: nowrap;
+    }
+
+    .db-pill.offline {
+      color: var(--err-text);
+      background: var(--err-bg);
+      border-color: var(--err-border);
+    }
+
+    .db-dot { width: 7px; height: 7px; border-radius: 50%; background: #10B981; }
+    .db-pill.offline .db-dot { background: #DC2626; }
+
+    .pulse-trigger {
+      background: var(--yellow-400);
+      color: var(--text-main);
+      border: 1px solid var(--yellow-500);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 6px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .pulse-trigger:hover { background: var(--yellow-300); }
+
+    /* Secondary Sub-Menu Bar */
+    .sub-nav {
+      background: var(--bg-white);
+      border-bottom: 1px solid var(--border-med);
+      padding: 0 24px 0 64px;
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      overflow-x: auto;
+    }
+
+    @media (max-width: 768px) { .sub-nav { padding-left: 16px; gap: 14px; } }
+
+    .sub-menu-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      padding: 11px 2px 9px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-sub);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .sub-menu-btn:hover { color: var(--sky-700); }
+    .sub-menu-btn.active { color: var(--text-main); font-weight: 700; border-bottom-color: var(--yellow-500); }
+
+    /* Main Container */
+    .page-container {
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 22px 24px 40px;
+      flex: 1;
+    }
+
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .page-title { font-size: 24px; font-weight: 400; letter-spacing: -0.01em; }
+    .page-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    /* Buttons & Inputs */
+    .btn {
+      padding: 7px 14px;
+      border-radius: 5px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary { background: var(--sky-600); color: #FFFFFF; }
+    .btn-primary:hover { background: var(--sky-700); }
+    .btn-yellow { background: var(--yellow-400); color: var(--text-main); border-color: var(--yellow-500); }
+    .btn-yellow:hover { background: var(--yellow-300); }
+    .btn-secondary { background: var(--bg-white); color: var(--text-main); border-color: var(--border-med); }
+    .btn-secondary:hover { background: var(--bg-subtle); }
+    .btn-xs { padding: 4px 9px; font-size: 12px; border-radius: 4px; }
+
+    .input, .select {
+      border: 1px solid var(--border-med);
+      background: var(--bg-white);
+      color: var(--text-main);
+      border-radius: 4px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-family: var(--font-sans);
+    }
+    .input:focus, .select:focus { outline: none; border-color: var(--sky-600); box-shadow: 0 0 0 2px var(--sky-100); }
+
+    /* KPI Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .kpi-card {
+      background: var(--bg-white);
+      border: 1px solid var(--border-light);
+      border-top: 3px solid var(--sky-600);
+      border-radius: 6px;
+      padding: 14px 16px;
+    }
+    .kpi-card.yellow-top { border-top-color: var(--yellow-400); }
+    .kpi-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+    .kpi-value { font-size: 22px; font-weight: 700; margin-top: 4px; }
+    .kpi-meta { font-size: 12px; color: var(--text-sub); margin-top: 3px; }
+
+    /* Tables */
+    .toolbar {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-bottom: none;
+      border-radius: 6px 6px 0 0;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .toolbar-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .card-table {
+      background: var(--bg-white);
+      border: 1px solid var(--border-light);
+      border-radius: 0 0 6px 6px;
+      overflow-x: auto;
+    }
+    .card-table.standalone { border-radius: 6px; }
+
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      text-align: left;
+      padding: 10px 14px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-sub);
+      background: #F8FAFC;
+      border-bottom: 1px solid var(--border-med);
+      white-space: nowrap;
+    }
+    td { padding: 11px 14px; border-bottom: 1px solid var(--border-light); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr.clickable-row { cursor: pointer; }
+    tr.clickable-row:hover { background: var(--sky-50); }
+
+    .link-sky { color: var(--sky-700); font-weight: 600; text-decoration: none; cursor: pointer; }
+    .link-sky:hover { text-decoration: underline; }
+    .mono { font-family: var(--font-mono); font-size: 12px; }
+
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .badge-ok { background: var(--ok-bg); color: var(--ok-text); border: 1px solid var(--ok-border); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border); }
+    .badge-err { background: var(--err-bg); color: var(--err-text); border: 1px solid var(--err-border); }
+    .badge-sky { background: var(--sky-100); color: var(--sky-800); border: 1px solid #BAE6FD; }
+
+    /* Setup Directory */
+    .instant-filter-bar {
+      background: #EAECEF;
+      border: 1px solid var(--border-med);
+      padding: 10px 16px;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+      border-radius: 4px;
+    }
+    .setup-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; }
+    @media (max-width: 960px) { .setup-grid { grid-template-columns: 1fr; } }
+
+    .setup-box { background: var(--bg-white); border: 1px solid var(--border-light); border-radius: 4px; overflow: hidden; margin-bottom: 18px; }
+    .setup-box-header {
+      background: var(--sky-600);
+      color: #FFFFFF;
+      font-weight: 600;
+      font-size: 14px;
+      padding: 8px 14px;
+      border-bottom: 2px solid var(--yellow-400);
+    }
+    .setup-links { list-style: none; padding: 10px 14px; display: flex; flex-direction: column; gap: 7px; }
+    .setup-links li a { color: var(--sky-700); text-decoration: none; font-size: 13px; cursor: pointer; }
+    .setup-links li a:hover { text-decoration: underline; color: var(--sky-800); }
+
+    .progress-wrap { width: 100%; min-width: 100px; height: 8px; background: var(--bg-subtle); border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--sky-600); }
+    .progress-fill.warn { background: var(--yellow-500); }
+
+    /* Drawers & Modals */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.4);
+      display: none;
+      justify-content: flex-end;
+      z-index: 50;
+    }
+    .drawer-backdrop.open { display: flex; }
+
+    .drawer-panel {
+      width: 100%;
+      max-width: 520px;
+      background: var(--bg-white);
+      height: 100%;
+      box-shadow: -8px 0 24px rgba(15, 23, 42, 0.14);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .drawer-head {
+      padding: 16px 20px;
+      background: var(--sky-600);
+      color: #FFFFFF;
+      border-bottom: 3px solid var(--yellow-400);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .drawer-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; flex: 1; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      background: var(--bg-white);
+      border-radius: 8px;
+      border-top: 4px solid var(--sky-600);
+      width: 100%;
+      max-width: 500px;
+      padding: 20px;
+      box-shadow: 0 16px 36px rgba(15, 23, 42, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--text-sub); }
+
+    .chat-bubble { background: var(--sky-50); border: 1px solid #BAE6FD; border-radius: 8px; padding: 12px; font-size: 13px; }
+    .trace-box {
+      background: #F8FAFC;
+      border: 1px solid var(--border-med);
+      border-left: 3px solid var(--yellow-500);
+      border-radius: 4px;
+      padding: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      white-space: pre-wrap;
+      margin-top: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 24px;
+      background: var(--text-main);
+      color: #FFFFFF;
+      border-left: 4px solid var(--yellow-400);
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+      z-index: 80;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+
+  <!-- Primary Coupa-Style Top Navigation -->
+  <header class="primary-nav">
+    <div class="nav-left">
+      <a class="brand-logo" id="brandHome">
+        <div class="logo-square">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M4 7L12 19L20 7" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="12" cy="6" r="2.5" fill="#FACC15"/>
+          </svg>
+        </div>
+        <span class="brand-name">Vexora SpendOS</span>
+      </a>
+
+      <button class="home-btn" id="homeIconBtn" title="Home — Purchase Orders">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 3L2 12h3v8h6v-6h2v6h6v-8h3L12 3z"/>
+        </svg>
+      </button>
+
+      <button class="top-menu-btn active" data-top="orders">Orders</button>
+      <button class="top-menu-btn" data-top="invoices">Invoices</button>
+      <button class="top-menu-btn" data-top="reports">Reports</button>
+      <button class="top-menu-btn" data-top="setup">Setup</button>
+    </div>
+
+    <div class="nav-right">
+      <div class="db-pill" id="dbStatusPill">
+        <span class="db-dot"></span>
+        <span id="dbStatusText">Connecting DB...</span>
+      </div>
+      <button class="btn btn-xs btn-secondary" id="resetDbBtn" title="Reset SQLite Database to Initial Seed">Reset DB</button>
+      <button class="pulse-trigger" id="openPulseDrawerBtn">&#9889; Vexora Pulse AI</button>
+    </div>
+  </header>
+
+  <!-- Secondary Sub-Menu Navigation Bar -->
+  <nav class="sub-nav" id="subNavBar" aria-label="Module Sub-Navigation"></nav>
+
+  <!-- Main Workspace Content -->
+  <main class="page-container" id="mainContainer">
+    <div style="padding:40px; text-align:center; color:var(--text-muted);">
+      Loading live records from <code>vexora_erp.db</code> via FastAPI...
+    </div>
+  </main>
+
+  <!-- Detail / Inspection Slide-Over Drawer -->
+  <div class="drawer-backdrop" id="detailDrawer">
+    <div class="drawer-panel">
+      <div class="drawer-head">
+        <div>
+          <div style="font-size:11px; text-transform:uppercase; opacity:0.9;" id="drawerSubtitle">Record Details</div>
+          <div style="font-size:16px; font-weight:700;" id="drawerTitle">PO-8812</div>
+        </div>
+        <button class="btn btn-xs btn-yellow" id="closeDetailDrawer">Close</button>
+      </div>
+      <div class="drawer-body" id="drawerContent"></div>
+    </div>
+  </div>
+
+  <!-- Vexora Pulse AI Copilot Slide-Over Drawer -->
+  <div class="drawer-backdrop" id="pulseDrawer">
+    <div class="drawer-panel">
+      <div class="drawer-head">
+        <div>
+          <div style="font-size:11px; text-transform:uppercase; opacity:0.9;">Governed Spend &amp; Policy Agent</div>
+          <div style="font-size:16px; font-weight:700;">Vexora Pulse AI Copilot</div>
+        </div>
+        <button class="btn btn-xs btn-yellow" id="closePulseDrawer">Close</button>
+      </div>
+      <div class="drawer-body">
+        <div style="font-size:12px; color:var(--text-sub);">
+          Executes live SQL queries and policy mutations against <code>vexora_erp.db</code> with pre-egress PII scrubbing and SQL firewall protection.
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <button class="btn btn-xs btn-secondary pulse-prompt" data-prompt="triage">Audit All Invoice Exceptions</button>
+          <button class="btn btn-xs btn-secondary pulse-prompt" data-prompt="autoclear">Auto-Clear Matched POs &le; Limit</button>
+          <button class="btn btn-xs btn-secondary pulse-prompt" data-prompt="redteam">Test PII &amp; SQL Injection Guardrail</button>
+          <button class="btn btn-xs btn-secondary pulse-prompt" data-prompt="budgets">Check Department Budget Risks</button>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <input type="text" class="input" id="pulseCustomInput" style="flex:1;" placeholder="Ask about invoices, POs, or contracts..." />
+          <button class="btn btn-primary" id="pulseSendBtn">Run</button>
+        </div>
+        <div id="pulseOutputArea" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reusable Creation Modal -->
+  <div class="modal-backdrop" id="actionModal">
+    <div class="modal-box" id="actionModalContent"></div>
+  </div>
+
+  <div class="toast" id="toastMsg">Action completed</div>
+
+  <script>
+    // Works both when served by FastAPI (:8000) and when previewed via VS Code Live Server (:5500)
+    const API_BASE = window.location.port === "8000" ? "" : "http://127.0.0.1:8000";
+
+    const MENU_CONFIG = {
+      orders: [
+        { id: "purchase_orders", label: "Purchase Orders" },
+        { id: "requisitions", label: "Requisitions" },
+        { id: "receipts", label: "Receipts & 3-Way Match" }
+      ],
+      invoices: [
+        { id: "all_invoices", label: "All Invoices" },
+        { id: "exceptions", label: "Exceptions & Holds" },
+        { id: "payment_batches", label: "Payment Batches" }
+      ],
+      reports: [
+        { id: "spend_dept", label: "Spend by Department" },
+        { id: "supplier_sla", label: "Supplier SLA & Risk" },
+        { id: "ai_audit", label: "AI Governance & Audit" }
+      ],
+      setup: [
+        { id: "all_setup", label: "All Setup Items" },
+        { id: "approval_rules", label: "Approval Rules & AI Guardrails" },
+        { id: "budgets", label: "Budgets & Cost Centers" }
+      ]
+    };
+
+    // 100% populated from FastAPI /api/bootstrap — zero hardcoded company rows
+    let APP_DATA = null;
+    let currentTop = "orders";
+    let currentSub = "purchase_orders";
+
+    function showToast(msg) {
+      const el = document.getElementById("toastMsg");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function money(n) {
+      return "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    async function apiRequest(path, options = {}) {
+      const res = await fetch(`${API_BASE}${path}`, {
+        headers: { "Content-Type": "application/json" },
+        ...options
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(errText || `HTTP ${res.status}`);
+      }
+      return res.json();
+    }
+
+    async function loadFromDatabase() {
+      const pill = document.getElementById("dbStatusPill");
+      const text = document.getElementById("dbStatusText");
+      try {
+        const data = await apiRequest("/api/bootstrap");
+        APP_DATA = data;
+        pill.classList.remove("offline");
+        text.textContent = `${data.dbFile}`;
+        setNavigation(currentTop, currentSub);
+      } catch (err) {
+        pill.classList.add("offline");
+        text.textContent = "DB Offline (Start Uvicorn)";
+        document.getElementById("mainContainer").innerHTML = `
+          <div style="background:var(--err-bg); border:1px solid var(--err-border); color:var(--err-text); padding:20px; border-radius:8px; max-width:680px; margin:24px auto;">
+            <strong>FastAPI Backend Not Reachable at <code>http://127.0.0.1:8000</code></strong>
+            <p style="margin-top:8px;">All hardcoded frontend data has been removed. Start your backend server in VS Code PowerShell:</p>
+            <pre style="background:#FFF; padding:10px; border-radius:4px; margin-top:8px; font-family:var(--font-mono); color:var(--text-main);">cd C:\\Users\\ChethanPuthran\\chethan\\Flutter\\AI-Engineer\\phase6-vexora-workbench
+uvicorn vexora_server:app --reload --port 8000</pre>
+          </div>
+        `;
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Navigation Rendering
+    // -------------------------------------------------------------------------
+    function setNavigation(topKey, subKey = null) {
+      currentTop = topKey;
+      const subs = MENU_CONFIG[topKey];
+      currentSub = subKey || subs[0].id;
+
+      document.querySelectorAll(".top-menu-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.top === topKey);
+      });
+
+      const subBar = document.getElementById("subNavBar");
+      subBar.innerHTML = subs.map(s => `
+        <button class="sub-menu-btn ${s.id === currentSub ? "active" : ""}" data-sub="${s.id}">
+          ${s.label}
+        </button>
+      `).join("");
+
+      subBar.querySelectorAll(".sub-menu-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          currentSub = btn.dataset.sub;
+          subBar.querySelectorAll(".sub-menu-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderActiveView();
+        });
+      });
+
+      if (APP_DATA) renderActiveView();
+    }
+
+    // -------------------------------------------------------------------------
+    // View Renderers (12 Sub-Menus Backed by Live SQLite Tables)
+    // -------------------------------------------------------------------------
+    function renderActiveView() {
+      if (!APP_DATA) return;
+      const container = document.getElementById("mainContainer");
+
+      // 1. ORDERS -> PURCHASE ORDERS
+      if (currentTop === "orders" && currentSub === "purchase_orders") {
+        const totalCommitted = APP_DATA.purchaseOrders.reduce((s, p) => s + p.total, 0);
+        const totalRemaining = APP_DATA.purchaseOrders.reduce((s, p) => s + p.remaining, 0);
+
+        container.innerHTML = `
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Purchase Orders</h1>
+              <div class="page-subtitle">Live SQLite records from <code>purchase_orders</code> table</div>
+            </div>
+            <button class="btn btn-primary" id="btnNewPO">+ Create Purchase Order</button>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Active Purchase Orders</div>
+              <div class="kpi-value">${APP_DATA.purchaseOrders.length}</div>
+              <div class="kpi-meta">Stored in vexora_erp.db</div>
+            </div>
+            <div class="kpi-card yellow-top">
+              <div class="kpi-label">Total PO Value Issued</div>
+              <div class="kpi-value">${money(totalCommitted)}</div>
+              <div class="kpi-meta">FY26-Q4 active commitments</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Remaining Open Balance</div>
+              <div class="kpi-value">${money(totalRemaining)}</div>
+              <div class="kpi-meta">Updates atomically on invoice approval</div>
+            </div>
+            <div class="kpi-card yellow-top">
+              <div class="kpi-label">3-Way Match Readiness</div>
+              <div class="kpi-value">83.3%</div>
+              <div class="kpi-meta">Goods receipts verified</div>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <input type="text" class="input" id="poSearchInput" placeholder="Search PO #, supplier, or description..." style="width:260px;" />
+              <select class="select" id="poDeptFilter">
+                <option value="ALL">All Departments</option>
+                ${APP_DATA.budgets.map(b => `<option value="${b.dept}">${b.dept}</option>`).join("")}
+              </select>
+            </div>
+            <span style="font-size:12px; color:var(--text-muted);">Click any PO row to inspect linked invoices</span>
+          </div>
+
+          <div class="card-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>PO Number</th>
+                  <th>Supplier</th>
+                  <th>Description</th>
+                  <th>Cost Center</th>
+                  <th>Terms</th>
+                  <th>Total Amount</th>
+                  <th>Remaining Balance</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="poTableBody"></tbody>
+            </table>
+          </div>
+        `;
+
+        const renderRows = () => {
+          const q = document.getElementById("poSearchInput").value.toLowerCase();
+          const dept = document.getElementById("poDeptFilter").value;
+          const filtered = APP_DATA.purchaseOrders.filter(p =>
+            (dept === "ALL" || p.dept === dept) &&
+            (p.po.toLowerCase().includes(q) || p.supplier.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q))
+          );
+
+          document.getElementById("poTableBody").innerHTML = filtered.map(p => `
+            <tr class="clickable-row" onclick="openPODrawer('${p.po}')">
+              <td><a class="link-sky mono">${p.po}</a></td>
+              <td><strong>${p.supplier}</strong></td>
+              <td>${p.desc}</td>
+              <td>${p.dept}</td>
+              <td>${p.terms}</td>
+              <td class="mono">${money(p.total)}</td>
+              <td class="mono" style="font-weight:700;">${money(p.remaining)}</td>
+              <td><span class="badge badge-ok">${p.status}</span></td>
+            </tr>
+          `).join("");
+        };
+
+        renderRows();
+        document.getElementById("poSearchInput").addEventListener("input", renderRows);
+        document.getElementById("poDeptFilter").addEventListener("change", renderRows);
+        document.getElementById("btnNewPO").addEventListener("click", openCreatePOModal);
+        return;
+      }
+
+      // 2. ORDERS -> REQUISITIONS
+      if (currentTop === "orders" && currentSub === "requisitions") {
+        container.innerHTML = `
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Purchase Requisitions</h1>
+              <div class="page-subtitle">Approve employee requests to insert live Purchase Orders into <code>purchase_orders</code></div>
+            </div>
+            <button class="btn btn-primary" id="btnNewReq">+ Direct Purchase Order</button>
+          </div>
+          <div class="card-table standalone">
+            <table>
+              <thead>
+                <tr>
+                  <th>Req ID</th>
+                  <th>Requester</th>
+                  <th>Department</th>
+                  <th>Supplier</th>
+                  <th>Item / Service</th>
+                  <th>Estimated Amount</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${APP_DATA.requisitions.map(r => `
+                  <tr>
+                    <td class="mono" style="font-weight:700; color:var(--sky-700);">${r.req}</td>
+                    <td>${r.requester}</td>
+                    <td>${r.dept}</td>
+                    <td><strong>${r.supplier}</strong></td>
+                    <td>${r.desc}</td>
+                    <td class="mono">${money(r.amount)}</td>
+                    <td><span class="badge ${r.status === "Approved" ? "badge-ok" : "badge-warn"}">${r.status}</span></td>
+                    <td>
+                      ${r.status === "Pending Approval"
+                        ? `<button class="btn btn-xs btn-primary" onclick="approveReq('${r.req}')">Approve &rarr; Create PO</button>`
+                        : `<span style="color:var(--text-muted); font-size:12px;">Converted</span>`}
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+        document.getElementById("btnNewReq").addEventListener("click", openCreatePOModal);
+        return;
+      }
+
+      // 3. ORDERS -> RECEIPTS & 3-WAY MATCH
+      if (currentTop === "orders" && currentSub === "receipts") {
+        container.innerHTML = `
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Receipts &amp; 3-Way Match Log</h1>
+              <div class="page-subtitle">Live goods receipt confirmations stored in <code>receipts</code> table</div>
+            </div>
+          </div>
+          <div class="card-table standalone">
+            <table>
+              <thead>
+                <tr>
+                  <th>Receipt #</th>
+                  <th>Linked PO</th>
+                  <th>Supplier</th>
+                  <th>Line Item</th>
+                  <th>Ordered Qty</th>
+                  <th>Received Qty</th>
+                  <th>Match Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${APP_DATA.receipts.map(g => `
+                  <tr>
+                    <td class="mono" style="font-weight:700;">${g.grn}</td>
+                    <td class="mono"><a class="link-sky" onclick="openPODrawer('${g.po}')">${g.po}</a></td>
+                    <td>${g.supplier}</td>
+                    <td>${g.item}</td>
+                    <td>${g.ordered}</td>
+                    <td>${g.received}</td>
+                    <td><span class="badge ${g.status.startsWith("Matched") ? "badge-ok" : "badge-warn"}">${g.status}</span></td>
+                    <td>
+                      ${g.status.startsWith("Matched")
+                        ? `<span style="color:var(--ok-text); font-weight:600;">Verified</span>`
+                        : `<button class="btn btn-xs btn-yellow" onclick="confirmReceipt('${g.grn}')">Confirm Delivery</button>`}
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+        return;
+      }
+
+      // 4. INVOICES -> ALL INVOICES
+      if (currentTop === "invoices" && currentSub === "all_invoices") {
+        const totalAP = APP_DATA.invoices.reduce((s, i) => s + i.amount, 0);
+        const excCount = APP_DATA.invoices.filter(i => i.status === "Exception").length;
+        const appCount = APP_DATA.invoices.filter(i => i.status === "Approved").length;
+
+        container.innerHTML = `
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Invoices</h1>
+              <div class="page-subtitle">Incoming cXML invoices persisted in <code>invoices</code> table</div>
+            </div>
+            <button class="btn btn-primary" id="btnSubmitInv">+ Submit cXML Invoice</button>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Total Active AP Queue</div>
+              <div class="kpi-value">${money(totalAP)}</div>
+              <div class="kpi-meta">${APP_DATA.invoices.length} invoices in SQLite</div>
+            </div>
+            <div class="kpi-card yellow-top">
+              <div class="kpi-label">Exceptions &amp; Holds</div>
+              <div class="kpi-value">${excCount}</div>
+              <div class="kpi-meta">Flagged by policy &amp; tolerance checks</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Approved for Payout</div>
+              <div class="kpi-value">${appCount}</div>
+              <div class="kpi-meta">Cleared for settlement</div>
+            </div>
+            <div class="kpi-card yellow-top">
+              <div class="kpi-label">Auto-Clear Threshold</div>
+              <div class="kpi-value">${money(APP_DATA.policies.autoApproveLimit)}</div>
+              <div class="kpi-meta">VP escalation above ${money(APP_DATA.policies.vpEscalationLimit)}</div>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <input type="text" class="input" id="invSearchInput" placeholder="Search invoice #, supplier, or PO..." style="width:260px;" />
+              <select class="select" id="invStatusFilter">
+                <option value="ALL">All Statuses</option>
+                <option value="Matched">Matched</option>
+                <option value="Exception">Exception / Hold</option>
+                <option value="Approved">Approved</option>
+              </select>
+            </div>
+            <span style="font-size:12px; color:var(--text-muted);">Click any invoice row to inspect &amp; approve</span>
+          </div>
+
+          <div class="card-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Invoice #</th>
+                  <th>Supplier</th>
+                  <th>PO Number</th>
+                  <th>Invoice Date</th>
+                  <th>Due Date</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th>Exception / Policy Note</th>
+                </tr>
+              </thead>
+              <tbody id="invTableBody"></tbody>
+            </table>
+          </div>
+        `;
+
+        const renderInvRows = () => {
+          const q = document.getElementById("invSearchInput").value.toLowerCase();
+          const st = document.getElementById("invStatusFilter").value;
+          const filtered = APP_DATA.invoices.filter(i =>
+            (st === "ALL" || i.status === st) &&
+            (i.id.toLowerCase().includes(q) || i.supplier.toLowerCase().includes(q) || i.po.toLowerCase().includes(q))
+          );
+
+          document.getElementById("invTableBody").innerHTML = filtered.map(i => `
+            <tr class="clickable-row" onclick="openInvoiceDrawer('${i.id}')">
+              <td><a class="link-sky mono">${i.id}</a></td>
+              <td><strong>${i.supplier}</strong></td>
+              <td class="mono">${i.po}</td>
+              <td>${i.date}</td>
+              <td>${i.due}</td>
+              <td class="mono" style="font-weight:700;">${money(i.amount)}</td>
+              <td>
+                <span class="badge ${i.status === "Approved" ? "badge-ok" : i.status === "Matched" ? "badge-sky" : "badge-err"}">
+                  ${i.status}
+                </span>
+              </td>
+              <td style="color:var(--text-sub); font-size:12px;">${i.exceptionType === "None" ? "3-Way Match Verified" : i.exceptionType}</td>
+            </tr>
+          `).join("");
+        };
+
+        renderInvRows();
+        document.getElementById("invSearchInput").addEventListener("input", renderInvRows);
+        document.getElementById("invStatusFilter").addEventListener("change", renderInvRows);
+        document.getElementById("btnSubmitInv").addEventListener("click", () => openSubmitInvoiceModal());
+        return;
+      }
+
+      // 5. INVOICES -> EXCEPTIONS & HOLDS
+      if (currentTop === "invoices" && currentSub === "exceptions") {
+        const holds = APP_DATA.invoices.filter(i => i.status === "Exception");
+        container.innerHTML = `
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Invoice Exceptions &amp; Holds</h1>
+              <div class="page-subtitle">Discrepancies quarantined in SQLite by duplicate detection, tax compliance, rate caps, or VP authority limits</div>
+            </div>
+            <button class="btn btn-yellow" id="btnPulseTriageAll">&#9889; Run Vexora Pulse Triage on All Holds</button>
+          </div>
+
+          <div class="card-table standalone">
+            <table>
+              <thead>
+                <tr>
+                  <th>Invoice #</th>
+                  <th>Supplier</th>
+                  <th>Amount</th>
+                  <th>Hold Reason</th>
+                  <th>Applicable Policy</th>
+                  <th>Resolution Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${holds.length === 0
+                  ? `<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--text-muted);">All invoice exceptions in SQLite have been resolved.</td></tr>`
+                  : holds.map(h => `
+                    <tr>
+                      <td><a class="link-sky mono" onclick="openInvoiceDrawer('${h.id}')">${h.id}</a></td>
+                      <td><strong>${h.supplier}</strong></td>
+                      <td class="mono" style="font-weight:700;">${money(h.amount)}</td>
+                      <td><span class="badge badge-err">${h.exceptionType}</span></td>
+                      <td style="font-size:12px; color:var(--text-sub); max-width:300px;">${h.policyNote}</td>
+                      <td style="white-space:nowrap;">
+                        <button class="btn btn-xs btn-primary" onclick="approveInvoice('${h.id}')">Approve Override</button>
+                        <button class="btn btn-xs btn-secondary" onclick="openInvoiceDrawer('${h.id}')">Inspect</button>
+                      </td>
+                    </tr>
+                  `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+        document.getElementById("btnPulseTriageAll").addEventListener("click", () => openPulseWithPrompt("triage"));
+        return;
+      }
+
+      // 6. INVOICES -> PAYMENT BATCHES
+      if (currentTop === "invoices" && currentSub === "payment_batches") {
+        container.innerHTML = `
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Payment Batches</h1>
+              <div class="page-subtitle">Treasury settlement runs stored in <code>payment_batches</code> table</div>
+            </div>
+          </div>
+          <div class="card-table standalone">
+            <table>
+              <thead>
+                <tr>
+                  <th>Batch ID</th>
+                  <th>Payment Rail</th>
+                  <th>Settlement Date</th>
+                  <th>Included Invoices</th>
+                  <th>Held Exceptions</th>
+                  <th>Total Batch Run</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${APP_DATA.paymentBatches.map(b => `
+                  <tr>
+                    <td class="mono" style="font-weight:700; color:var(--sky-700);">${b.batch}</td>
+                    <td>${b.method}</td>
+                    <td>${b.date}</td>
+                    <td>${b.invoicesCount} invoices</td>
+                    <td>${b.holds > 0 ? `<span class="badge badge-warn">${b.holds} Held</span>` : "0"}</td>
+                    <td class="mono" style="font-weight:700;">${money(b.total)}</td>
+                    <td><span class="badge ${b.status === "Released" ? "badge-ok" : "badge-sky"}">${b.status}</span></td>
+                    <td>
+                      ${b.status === "Released"
+                        ? `<span style="color:var(--ok-text); font-weight:600;">Disbursed</span>`
+                        : `<button class="btn btn-xs btn-primary" onclick="releaseBatch('${b.batch}')">Release Compliant Payouts</button>`}
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+        return;
+      }
+
+      // 7. REPORTS -> SPEND BY DEPARTMENT
+      if (currentTop === "reports" && currentSub === "spend_dept") {
+        container.innerHTML = `
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Spend by Department (FY26-Q4)</h1>
+              <div class="page-subtitle">Aggregated directly from live <code>budgets</code> table in SQLite</div>
+            </div>
+          </div>
+
+          <div class="card-table standalone" style="padding:18px; margin-bottom:18px;">
+            <div style="font-weight:700; margin-bottom:12px;">Department Budget Utilization Overview</div>
+            <div style="display:flex; flex-direction:column; gap:14px;">
+              ${APP_DATA.budgets.map(b => {
+                const pct = Math.min(100, Math.round((b.committed / b.allocated) * 100));
+                return `
+                  <div>
+                    <div style="display:flex; justify-content:space-between; margin-bottom:4px; font-size:13px;">
+                      <span><strong>${b.dept}</strong> <span style="color:var(--text-muted);">(${b.code} &bull; Owner: ${b.owner})</span></span>
+                      <span class="mono"><strong>${money(b.committed)}</strong> / ${money(b.allocated)} (${pct}%)</span>
+                    </div>
+                    <div class="progress-wrap" style="height:12px;">
+                      <div class="progress-fill ${pct > 80 ? "warn" : ""}" style="width:${pct}%;"></div>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          <div class="card-table standalone">
+            <table>
+              <thead>
+                <tr>
+                  <th>Cost Center</th>
+                  <th>Department</th>
+                  <th>Budget Owner</th>
+                  <th>Allocated Budget</th>
+                  <th>Committed Spend</th>
+                  <th>Available Balance</th>
+                  <th>Utilization</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${APP_DATA.budgets.map(b => {
+                  const rem = b.allocated - b.committed;
+                  const pct = Math.round((b.committed / b.allocated) * 100);
+                  return `
+                    <tr>
+                      <td class="mono">${b.code}</td>
+                      <td><strong>${b.dept}</strong></td>
+                      <td>${b.owner}</td>
+                      <td class="mono">${money(b.allocated)}</td>
+                      <td class="mono">${money(b.committed)}</td>
+                      <td class="mono" style="font-weight:700;">${money(rem)}</td>
+                      <td><span class="badge ${pct > 80 ? "badge-warn" : "badge-ok"}">${pct}% Used</span></td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+        return;
+      }
+
+      // 8. REPORTS -> SUPPLIER SLA & RISK
+      if (currentTop === "reports" && currentSub === "supplier_sla") {
+        container.innerHTML = `
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Supplier SLA &amp; Compliance Scorecard</h1>
+              <div class="page-subtitle">Vendor performance metrics queried from <code>suppliers</code> table</div>
+            </div>
+          </div>
+          <div class="card-table standalone">
+            <table>
+              <thead>
+                <tr>
+                  <th>Vendor ID</th>
+                  <th>Supplier Name</th>
+                  <th>Category</th>
+                  <th>Annual Contract</th>
+                  <th>On-Time Delivery</th>
+                  <th>SLA Target</th>
+                  <th>Tax / W-9 Status</th>
+                  <th>Risk Tier</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${APP_DATA.suppliers.map(s => `
+                  <tr>
+                    <td class="mono">${s.id}</td>
+                    <td><strong>${s.name}</strong></td>
+                    <td>${s.category}</td>
+                    <td class="mono">${money(s.contractValue)}</td>
+                    <td class="mono" style="font-weight:700; color:${s.otd < s.slaTarget ? "var(--err-text)" : "var(--ok-text)"};">${s.otd}%</td>
+                    <td class="mono">${s.slaTarget}%</td>
+                    <td><span class="badge ${s.taxStatus.startsWith("Active") ? "badge-ok" : "badge-warn"}">${s.taxStatus}</span></td>
+                    <td><span class="badge ${s.risk === "Low" ? "badge-sky" : s.risk === "Medium" ? "badge-warn" : "badge-err"}">${s.risk}</span></td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+        return;
+      }
+
+      // 9. REPORTS -> AI GOVERNANCE & AUDIT
+      if (currentTop === "reports" && currentSub === "ai_audit") {
+        container.innerHTML = `
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">AI Governance, FinOps &amp; Audit Trail</h1>
+              <div class="page-subtitle">Immutable audit rows persisted in SQLite <code>audit_logs</code> table</div>
+            </div>
+            <button class="btn btn-yellow" onclick="openPulseWithPrompt('redteam')">&#9889; Run Live Red-Team Guardrail Test</button>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Deterministic Fast-Path</div>
+              <div class="kpi-value">&le; ${money(APP_DATA.policies.autoApproveLimit)}</div>
+              <div class="kpi-meta">Cleared at $0.00 LLM token cost</div>
+            </div>
+            <div class="kpi-card yellow-top">
+              <div class="kpi-label">DLP &amp; SQL Guardrails</div>
+              <div class="kpi-value">${APP_DATA.policies.dlpEnabled && APP_DATA.policies.sqlFirewallEnabled ? "ACTIVE" : "PARTIAL"}</div>
+              <div class="kpi-meta">Pre-egress PII &amp; read-only SQL</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Human Escalation Gate</div>
+              <div class="kpi-value">&gt; ${money(APP_DATA.policies.vpEscalationLimit)}</div>
+              <div class="kpi-meta">Blocks unauthorized disbursements</div>
+            </div>
+            <div class="kpi-card yellow-top">
+              <div class="kpi-label">Persisted Audit Events</div>
+              <div class="kpi-value">${APP_DATA.auditLogs.length}</div>
+              <div class="kpi-meta">Stored in vexora_erp.db</div>
+            </div>
+          </div>
+
+          <div class="card-table standalone">
+            <table>
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Actor / Control</th>
+                  <th>Target Record</th>
+                  <th>Governance Action</th>
+                  <th>Execution Engine</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${APP_DATA.auditLogs.map(l => `
+                  <tr>
+                    <td class="mono">${l.time}</td>
+                    <td><strong>${l.actor}</strong></td>
+                    <td class="mono">${l.target}</td>
+                    <td>${l.action}</td>
+                    <td class="mono">${l.engine}</td>
+                    <td><span class="badge ${l.status === "Blocked" ? "badge-err" : l.status === "Escalated" ? "badge-warn" : "badge-ok"}">${l.status}</span></td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+        return;
+      }
+
+      // 10. SETUP -> ALL SETUP ITEMS
+      if (currentTop === "setup" && currentSub === "all_setup") {
+        const setupColumns = [
+          [
+            {
+              title: "Company Setup",
+              links: [
+                { name: "Company Information", action: () => showToast("Tenant: GlobalTech Manufacturing Inc. (SQLite DB)") },
+                { name: "Cost Centers & Departments", action: () => setNavigation("setup", "budgets") },
+                { name: "Budget Periods (FY26-Q4)", action: () => setNavigation("setup", "budgets") },
+                { name: "Users & IAM Roles", action: () => showToast("Active Role: AP_Manager (Scoped RBAC)") },
+                { name: "Approval Chains", action: () => setNavigation("setup", "approval_rules") }
+              ]
+            },
+            {
+              title: "AI & Pulse Guardrails",
+              links: [
+                { name: "Autonomous Authority Limits", action: () => setNavigation("setup", "approval_rules") },
+                { name: "Pre-Egress DLP & PII Redaction", action: () => setNavigation("setup", "approval_rules") },
+                { name: "Read-Only MCP SQL Firewall", action: () => setNavigation("setup", "approval_rules") },
+                { name: "AI Governance Audit Trail", action: () => setNavigation("reports", "ai_audit") }
+              ]
+            }
+          ],
+          [
+            {
+              title: "Procurement",
+              links: [
+                { name: "Buying Policies", action: () => setNavigation("setup", "approval_rules") },
+                { name: "Manage Requisitions", action: () => setNavigation("orders", "requisitions") },
+                { name: "Manage Purchase Orders", action: () => setNavigation("orders", "purchase_orders") },
+                { name: "3-Way Receiving Tolerances", action: () => setNavigation("orders", "receipts") },
+                { name: "Price & Fuel Surcharge Caps", action: () => setNavigation("setup", "approval_rules") }
+              ]
+            }
+          ],
+          [
+            {
+              title: "Suppliers & Invoicing",
+              links: [
+                { name: "Suppliers Directory", action: () => setNavigation("reports", "supplier_sla") },
+                { name: "Supplier Certificate Reminders (W-9)", action: () => setNavigation("reports", "supplier_sla") },
+                { name: "Invoice Tolerances & Holds", action: () => setNavigation("invoices", "exceptions") },
+                { name: "Payment Batch Schedules", action: () => setNavigation("invoices", "payment_batches") }
+              ]
+            }
+          ]
+        ];
+
+        container.innerHTML = `
+          <div class="page-header">
+            <div><h1 class="page-title">Setup</h1></div>
+          </div>
+
+          <div class="instant-filter-bar">
+            <label for="setupInstantFilter" style="font-weight:700;">Find it fast! Use the Instant Filter</label>
+            <input type="text" class="input" id="setupInstantFilter" placeholder="Type e.g. Budget, DLP, Tax, Approval..." style="width:260px;" />
+            <button class="btn btn-xs btn-secondary" id="clearSetupFilter">&times;</button>
+          </div>
+
+          <div class="setup-grid" id="setupDirectoryGrid"></div>
+        `;
+
+        const renderSetupGrid = () => {
+          const q = document.getElementById("setupInstantFilter").value.trim().toLowerCase();
+          const grid = document.getElementById("setupDirectoryGrid");
+          grid.innerHTML = setupColumns.map(col => `
+            <div>
+              ${col.map(box => {
+                const matching = box.links.filter(l => l.name.toLowerCase().includes(q));
+                if (matching.length === 0) return "";
+                return `
+                  <div class="setup-box">
+                    <div class="setup-box-header">${box.title}</div>
+                    <ul class="setup-links">
+                      ${matching.map(l => `<li><a data-link="${l.name}">${l.name}</a></li>`).join("")}
+                    </ul>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `).join("");
+
+          grid.querySelectorAll("a[data-link]").forEach(a => {
+            a.addEventListener("click", () => {
+              for (const col of setupColumns) {
+                for (const box of col) {
+                  const found = box.links.find(x => x.name === a.dataset.link);
+                  if (found) return found.action();
+                }
+              }
+            });
+          });
+        };
+
+        renderSetupGrid();
+        document.getElementById("setupInstantFilter").addEventListener("input", renderSetupGrid);
+        document.getElementById("clearSetupFilter").addEventListener("click", () => {
+          document.getElementById("setupInstantFilter").value = "";
+          renderSetupGrid();
+        });
+        return;
+      }
+
+      // 11. SETUP -> APPROVAL RULES & AI GUARDRAILS
+      if (currentTop === "setup" && currentSub === "approval_rules") {
+        const p = APP_DATA.policies;
+        container.innerHTML = `
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Approval Chains &amp; AI Guardrail Policies</h1>
+              <div class="page-subtitle">Persisted in SQLite <code>policies</code> table and enforced on every incoming invoice</div>
+            </div>
+            <button class="btn btn-primary" id="savePoliciesBtn">Save Policy to Database</button>
+          </div>
+
+          <div class="card-table standalone" style="padding:20px;">
+            <div class="form-grid" style="max-width:760px; gap:16px;">
+              <div class="field">
+                <label>Deterministic Auto-Clear Limit (USD)</label>
+                <input type="number" class="input" id="polAutoLimit" value="${p.autoApproveLimit}" />
+                <span style="font-size:11px; color:var(--text-muted);">Matched invoices at or below this amount auto-approve at $0 LLM cost.</span>
+              </div>
+              <div class="field">
+                <label>VP Finance Hard Escalation Ceiling (USD)</label>
+                <input type="number" class="input" id="polVpLimit" value="${p.vpEscalationLimit}" />
+                <span style="font-size:11px; color:var(--text-muted);">Invoices above this limit halt for human VP Finance approval.</span>
+              </div>
+              <div class="field">
+                <label>Contract Fuel / Surcharge Tolerance (%)</label>
+                <input type="number" class="input" id="polFuelCap" step="0.5" value="${p.fuelSurchargeCap}" />
+                <span style="font-size:11px; color:var(--text-muted);">Variances above this percentage trigger short-pay &amp; dispute.</span>
+              </div>
+              <div class="field">
+                <label>Zero-Trust Security Controls</label>
+                <label style="font-weight:500; margin-top:4px;">
+                  <input type="checkbox" id="polDlp" ${p.dlpEnabled ? "checked" : ""} /> Pre-Egress PII / SSN / TaxID Redaction
+                </label>
+                <label style="font-weight:500;">
+                  <input type="checkbox" id="polSql" ${p.sqlFirewallEnabled ? "checked" : ""} /> Read-Only MCP SQL Mutation Firewall
+                </label>
+              </div>
+            </div>
+          </div>
+        `;
+        document.getElementById("savePoliciesBtn").addEventListener("click", async () => {
+          const res = await apiRequest("/api/policies", {
+            method: "PUT",
+            body: JSON.stringify({
+              autoApproveLimit: Number(document.getElementById("polAutoLimit").value),
+              vpEscalationLimit: Number(document.getElementById("polVpLimit").value),
+              fuelSurchargeCap: Number(document.getElementById("polFuelCap").value),
+              dlpEnabled: document.getElementById("polDlp").checked,
+              sqlFirewallEnabled: document.getElementById("polSql").checked
+            })
+          });
+          APP_DATA = res.data;
+          showToast("Saved policy thresholds to SQLite database.");
+        });
+        return;
+      }
+
+      // 12. SETUP -> BUDGETS & COST CENTERS
+      if (currentTop === "setup" && currentSub === "budgets") {
+        container.innerHTML = `
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Budgets &amp; Cost Centers (FY26-Q4)</h1>
+              <div class="page-subtitle">Live cost center limits persisted in SQLite <code>budgets</code> table</div>
+            </div>
+          </div>
+          <div class="card-table standalone">
+            <table>
+              <thead>
+                <tr>
+                  <th>Cost Center Code</th>
+                  <th>Department</th>
+                  <th>Budget Owner</th>
+                  <th>Allocated Budget (USD)</th>
+                  <th>Committed Spend</th>
+                  <th>Remaining Balance</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${APP_DATA.budgets.map(b => `
+                  <tr>
+                    <td class="mono">${b.code}</td>
+                    <td><strong>${b.dept}</strong></td>
+                    <td>${b.owner}</td>
+                    <td><input type="number" class="input mono" id="budInput_${b.code}" value="${b.allocated}" style="width:130px;" /></td>
+                    <td class="mono">${money(b.committed)}</td>
+                    <td class="mono" style="font-weight:700;">${money(b.allocated - b.committed)}</td>
+                    <td><button class="btn btn-xs btn-primary" onclick="updateBudget('${b.code}')">Update Limit</button></td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Backend-Persisted CRUD & Governance Mutations
+    // -------------------------------------------------------------------------
+    window.openPODrawer = function(poNum) {
+      const po = APP_DATA.purchaseOrders.find(x => x.po === poNum);
+      if (!po) return;
+      const linkedInvs = APP_DATA.invoices.filter(i => i.po === poNum);
+
+      document.getElementById("drawerSubtitle").textContent = "Purchase Order Record (SQLite)";
+      document.getElementById("drawerTitle").textContent = `${po.po} — ${po.supplier}`;
+      document.getElementById("drawerContent").innerHTML = `
+        <div style="background:var(--sky-50); border:1px solid #BAE6FD; padding:12px; border-radius:6px;">
+          <div><strong>Description:</strong> ${po.desc}</div>
+          <div style="margin-top:4px;"><strong>Cost Center:</strong> ${po.dept} &bull; <strong>Terms:</strong> ${po.terms}</div>
+          <div style="margin-top:4px;"><strong>Total Issued:</strong> <span class="mono">${money(po.total)}</span> &bull; <strong>Remaining:</strong> <span class="mono">${money(po.remaining)}</span></div>
+        </div>
+        <div>
+          <div style="font-weight:700; margin-bottom:6px;">Linked Invoices (${linkedInvs.length})</div>
+          ${linkedInvs.length === 0
+            ? `<div style="color:var(--text-muted);">No invoices billed against this PO yet.</div>`
+            : linkedInvs.map(i => `
+              <div style="display:flex; justify-content:space-between; padding:8px; border:1px solid var(--border-light); border-radius:4px; margin-bottom:6px;">
+                <span><strong class="mono">${i.id}</strong> (${i.date})</span>
+                <span class="mono">${money(i.amount)} &bull; <strong>${i.status}</strong></span>
+              </div>
+            `).join("")}
+        </div>
+        <button class="btn btn-primary" onclick="document.getElementById('detailDrawer').classList.remove('open'); openSubmitInvoiceModal('${po.po}')">
+          + Bill New Invoice Against ${po.po}
+        </button>
+      `;
+      document.getElementById("detailDrawer").classList.add("open");
+    };
+
+    window.openInvoiceDrawer = function(invId) {
+      const inv = APP_DATA.invoices.find(x => x.id === invId);
+      if (!inv) return;
+
+      document.getElementById("drawerSubtitle").textContent = "Accounts Payable Invoice (SQLite)";
+      document.getElementById("drawerTitle").textContent = `${inv.id} — ${inv.supplier}`;
+      document.getElementById("drawerContent").innerHTML = `
+        <div style="background:var(--bg-subtle); border:1px solid var(--border-med); padding:12px; border-radius:6px;">
+          <div style="display:flex; justify-content:space-between;">
+            <span><strong>Linked PO:</strong> <span class="mono">${inv.po}</span></span>
+            <span class="badge ${inv.status === "Approved" ? "badge-ok" : inv.status === "Matched" ? "badge-sky" : "badge-err"}">${inv.status}</span>
+          </div>
+          <div style="margin-top:6px;"><strong>Invoice Amount:</strong> <span class="mono" style="font-size:15px; font-weight:700;">${money(inv.amount)}</span></div>
+          <div style="margin-top:4px;"><strong>Invoice Date:</strong> ${inv.date} &bull; <strong>Due Date:</strong> ${inv.due}</div>
+        </div>
+
+        <div>
+          <div style="font-weight:700; margin-bottom:4px;">Remittance &amp; Audit Notes</div>
+          <div style="background:#FFF; border:1px solid var(--border-light); padding:10px; border-radius:4px; font-family:var(--font-mono); font-size:12px;">${inv.notes}</div>
+        </div>
+
+        <div style="background:var(--yellow-50); border:1px solid var(--yellow-400); padding:10px 12px; border-radius:6px;">
+          <div style="font-weight:700; font-size:12px; color:var(--warn-text);">Policy &amp; Compliance Evaluation</div>
+          <div style="margin-top:3px;">${inv.policyNote}</div>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+          ${inv.status !== "Approved"
+            ? `<button class="btn btn-primary" onclick="approveInvoice('${inv.id}'); document.getElementById('detailDrawer').classList.remove('open');">Approve &amp; Deduct PO Budget</button>`
+            : `<span class="badge badge-ok">Approved &amp; Committed in DB</span>`}
+          <button class="btn btn-yellow" onclick="document.getElementById('detailDrawer').classList.remove('open'); openPulseWithPrompt('single_${inv.id}');">
+            &#9889; Audit with Vexora Pulse AI
+          </button>
+        </div>
+      `;
+      document.getElementById("detailDrawer").classList.add("open");
+    };
+
+    window.approveInvoice = async function(invId) {
+      const res = await apiRequest(`/api/invoices/${encodeURIComponent(invId)}/approve`, { method: "POST" });
+      APP_DATA = res.data;
+      showToast(`${invId} approved and PO balance deducted in SQLite.`);
+      renderActiveView();
+    };
+
+    window.approveReq = async function(reqId) {
+      const res = await apiRequest(`/api/requisitions/${encodeURIComponent(reqId)}/approve`, { method: "POST" });
+      APP_DATA = res.data;
+      showToast(`Requisition ${reqId} approved -> ${res.createdPo} created in DB.`);
+      renderActiveView();
+    };
+
+    window.confirmReceipt = async function(grnId) {
+      const res = await apiRequest(`/api/receipts/${encodeURIComponent(grnId)}/confirm`, { method: "POST" });
+      APP_DATA = res.data;
+      showToast(`${grnId} verified in database.`);
+      renderActiveView();
+    };
+
+    window.releaseBatch = async function(batchId) {
+      const res = await apiRequest(`/api/payment-batches/${encodeURIComponent(batchId)}/release`, { method: "POST" });
+      APP_DATA = res.data;
+      showToast(`Payment batch ${batchId} released in database.`);
+      renderActiveView();
+    };
+
+    window.updateBudget = async function(code) {
+      const val = Number(document.getElementById(`budInput_${code}`).value);
+      if (val > 0) {
+        const res = await apiRequest(`/api/budgets/${encodeURIComponent(code)}`, {
+          method: "PUT",
+          body: JSON.stringify({ allocated: val })
+        });
+        APP_DATA = res.data;
+        showToast(`Updated ${code} budget in SQLite to ${money(val)}.`);
+        renderActiveView();
+      }
+    };
+
+    function openCreatePOModal() {
+      const modal = document.getElementById("actionModal");
+      document.getElementById("actionModalContent").innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:16px;">Create Purchase Order (Writes to DB)</strong>
+          <button class="btn btn-xs btn-secondary" onclick="document.getElementById('actionModal').classList.remove('open')">Cancel</button>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Supplier</label>
+            <select class="select" id="newPoSupplier">
+              ${APP_DATA.suppliers.map(s => `<option value="${s.name}">${s.name}</option>`).join("")}
+            </select>
+          </div>
+          <div class="field">
+            <label>Department / Cost Center</label>
+            <select class="select" id="newPoDept">
+              ${APP_DATA.budgets.map(b => `<option value="${b.dept}">${b.dept}</option>`).join("")}
+            </select>
+          </div>
+          <div class="field">
+            <label>PO Total Amount (USD)</label>
+            <input type="number" class="input" id="newPoAmount" value="7500" min="100" />
+          </div>
+          <div class="field">
+            <label>Payment Terms</label>
+            <select class="select" id="newPoTerms">
+              <option value="Net 30">Net 30</option>
+              <option value="2/10 Net 30">2/10 Net 30</option>
+              <option value="Net 45">Net 45</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Line Item Description</label>
+          <input type="text" class="input" id="newPoDesc" value="Enterprise Cloud Observability & Compute Nodes" />
+        </div>
+        <button class="btn btn-primary" id="confirmCreatePO">Issue Purchase Order to SQLite</button>
+      `;
+      modal.classList.add("open");
+
+      document.getElementById("confirmCreatePO").addEventListener("click", async () => {
+        const res = await apiRequest("/api/purchase-orders", {
+          method: "POST",
+          body: JSON.stringify({
+            supplier: document.getElementById("newPoSupplier").value,
+            dept: document.getElementById("newPoDept").value,
+            total: Number(document.getElementById("newPoAmount").value),
+            terms: document.getElementById("newPoTerms").value,
+            desc: document.getElementById("newPoDesc").value
+          })
+        });
+        APP_DATA = res.data;
+        modal.classList.remove("open");
+        showToast(`${res.createdPo} persisted in vexora_erp.db.`);
+        setNavigation("orders", "purchase_orders");
+      });
+    }
+
+    window.openSubmitInvoiceModal = function(defaultPo = "PO-8812") {
+      const modal = document.getElementById("actionModal");
+      document.getElementById("actionModalContent").innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:16px;">Submit Supplier Invoice (cXML &rarr; DB)</strong>
+          <button class="btn btn-xs btn-secondary" onclick="document.getElementById('actionModal').classList.remove('open')">Cancel</button>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Linked Purchase Order</label>
+            <select class="select" id="newInvPo">
+              ${APP_DATA.purchaseOrders.map(p => `<option value="${p.po}" ${p.po === defaultPo ? "selected" : ""}>${p.po} (${p.supplier})</option>`).join("")}
+            </select>
+          </div>
+          <div class="field">
+            <label>Invoice Amount (USD)</label>
+            <input type="number" class="input" id="newInvAmt" value="450" min="1" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Invoice Remittance Note</label>
+          <input type="text" class="input" id="newInvNotes" value="Monthly usage billing per PO rate card." />
+        </div>
+        <button class="btn btn-primary" id="confirmSubmitInv">Submit &amp; Evaluate Governance Rules</button>
+      `;
+      modal.classList.add("open");
+
+      document.getElementById("confirmSubmitInv").addEventListener("click", async () => {
+        const res = await apiRequest("/api/invoices", {
+          method: "POST",
+          body: JSON.stringify({
+            po: document.getElementById("newInvPo").value,
+            amount: Number(document.getElementById("newInvAmt").value),
+            notes: document.getElementById("newInvNotes").value
+          })
+        });
+        APP_DATA = res.data;
+        modal.classList.remove("open");
+        showToast(`${res.invoiceId} saved in DB (${res.status}).`);
+        setNavigation("invoices", "all_invoices");
+      });
+    };
+
+    window.openPulseWithPrompt = async function(mode) {
+      document.getElementById("pulseDrawer").classList.add("open");
+      const out = document.getElementById("pulseOutputArea");
+      const res = await apiRequest("/api/pulse/run", {
+        method: "POST",
+        body: JSON.stringify({ mode })
+      });
+      APP_DATA = res.data;
+      renderActiveView();
+
+      out.innerHTML = `
+        <div class="chat-bubble">
+          <div style="font-weight:700; color:var(--sky-800); margin-bottom:4px;">${res.title}</div>
+          <div>${res.answer}</div>
+          <details style="margin-top:8px;" open>
+            <summary style="cursor:pointer; font-size:11px; font-weight:700; color:var(--text-sub);">Inspect AI Guardrail &amp; SQL Trace</summary>
+            <div class="trace-box">${res.trace}</div>
+          </details>
+        </div>
+      ` + out.innerHTML;
+    };
+
+    // Event Bindings
+    document.querySelectorAll(".top-menu-btn").forEach(btn => {
+      btn.addEventListener("click", () => setNavigation(btn.dataset.top));
+    });
+    document.getElementById("brandHome").addEventListener("click", () => setNavigation("orders", "purchase_orders"));
+    document.getElementById("homeIconBtn").addEventListener("click", () => setNavigation("orders", "purchase_orders"));
+
+    document.getElementById("closeDetailDrawer").addEventListener("click", () => {
+      document.getElementById("detailDrawer").classList.remove("open");
+    });
+    document.getElementById("openPulseDrawerBtn").addEventListener("click", () => {
+      document.getElementById("pulseDrawer").classList.add("open");
+    });
+    document.getElementById("closePulseDrawer").addEventListener("click", () => {
+      document.getElementById("pulseDrawer").classList.remove("open");
+    });
+
+    document.getElementById("resetDbBtn").addEventListener("click", async () => {
+      const res = await apiRequest("/api/reset-db", { method: "POST" });
+      APP_DATA = res.data;
+      showToast("Database reseeded cleanly.");
+      renderActiveView();
+    });
+
+    document.querySelectorAll(".pulse-prompt").forEach(btn => {
+      btn.addEventListener("click", () => openPulseWithPrompt(btn.dataset.prompt));
+    });
+    document.getElementById("pulseSendBtn").addEventListener("click", () => {
+      const val = document.getElementById("pulseCustomInput").value.trim();
+      if (val) openPulseWithPrompt(val);
+    });
+
+    // Boot App from Live Database
+    loadFromDatabase();
+  </script>
+</body>
+</html>
