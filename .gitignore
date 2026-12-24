@@ -35,3 +35,6 @@ incident_report.html
 
 *.db
 __pycache__/
+
+*.db
+__pycache__/

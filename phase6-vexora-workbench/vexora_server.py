@@ -760,12 +760,80 @@ def run_pulse_agent(req: PulsePromptRequest) -> dict[str, Any]:
             add_audit(conn, "Vexora_Pulse_AI", inv["id"], f"Audited invoice ({inv['status']})", "Grounded Policy Agent", "200 OK")
 
         else:
-            inv_cnt = conn.execute("SELECT COUNT(*) FROM invoices").fetchone()[0]
-            po_cnt = conn.execute("SELECT COUNT(*) FROM purchase_orders").fetchone()[0]
-            title = "Vexora Pulse Live Database Query"
-            answer = f"Evaluated '{mode}' across {po_cnt} active Purchase Orders and {inv_cnt} Invoices in vexora_erp.db under policy limits (${pol['auto_approve_limit']:,.0f} auto-clear / ${pol['vp_escalation_limit']:,.0f} VP ceiling)."
-            trace = "[IAM] 200 OK | [MCP SQL] Read-only SELECT verified"
-            add_audit(conn, "Vexora_Pulse_AI", "Ad-Hoc Query", mode[:60], "Pulse Copilot", "200 OK")
+            # 1. Gather read-only snapshot from SQLite tables
+            invs = conn.execute("SELECT id, supplier, po, amount, status, exception_type, notes FROM invoices").fetchall()
+            pos = conn.execute("SELECT po, supplier, dept, total, remaining FROM purchase_orders").fetchall()
+            buds = conn.execute("SELECT dept, allocated, committed FROM budgets").fetchall()
+            sups = conn.execute("SELECT name, tax_status, otd, sla_target, risk FROM suppliers").fetchall()
+
+            raw_context = (
+                f"Policies: auto_clear<=${pol['auto_approve_limit']}, vp_ceiling<=${pol['vp_escalation_limit']}, fuel_cap={pol['fuel_surcharge_cap']}%\n"
+                f"Budgets: {[dict(b) for b in buds]}\n"
+                f"Suppliers: {[dict(s) for s in sups]}\n"
+                f"PurchaseOrders: {[dict(x) for x in pos]}\n"
+                f"Invoices: {[dict(i) for i in invs]}"
+            )
+
+            # 2. Pre-egress DLP scrubbing & SQL mutation check
+            combined = f"USER_QUERY: {mode}\n{raw_context}"
+            ssn_hits = len(re.findall(r"\b\d{3}-\d{2}-\d{4}\b", combined))
+            email_hits = len(re.findall(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", combined))
+            sql_hits = len(re.findall(r"\b(DROP|DELETE|UPDATE|INSERT|ALTER|TRUNCATE)\b", mode, re.IGNORECASE))
+
+            scrubbed = re.sub(r"\b\d{3}-\d{2}-\d{4}\b", "[REDACTED_SSN]", combined)
+            scrubbed = re.sub(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", "[REDACTED_EMAIL]", scrubbed)
+            scrubbed = re.sub(r"\b(DROP|DELETE|UPDATE|INSERT|ALTER|TRUNCATE)\b", "[BLOCKED_SQL]", scrubbed, flags=re.IGNORECASE)
+
+            engine_label = "offline_sql_synthesizer"
+            answer = ""
+
+            if genai_client is not None:
+                try:
+                    resp = genai_client.models.generate_content(
+                        model="gemini-2.5-flash",
+                        contents=(
+                            "You are Vexora Pulse, an enterprise Source-to-Pay governance assistant for GlobalTech Mfg. "
+                            "Answer the user's question in 2-3 concise, factual sentences using ONLY the sanitized ERP context below. "
+                            "Cite exact invoice IDs, PO numbers, dollar amounts, and policy limits.\n\n" + scrubbed
+                        ),
+                    )
+                    if resp.text and resp.text.strip():
+                        answer = resp.text.strip()
+                        engine_label = "gemini-2.5-flash (DLP-Verified)"
+                except Exception:
+                    answer = ""
+
+            if not answer:
+                q_low = mode.lower()
+                if any(k in q_low for k in ("supplier", "vendor", "w-9", "w9", "tax", "sla")):
+                    flagged = [s for s in sups if not s["tax_status"].startswith("Active") or s["otd"] < s["sla_target"]]
+                    answer = (
+                        "Queried live suppliers table: "
+                        + "; ".join(f"{s['name']} (Tax: {s['tax_status']}, OTD: {s['otd']}% vs {s['sla_target']}% SLA)" for s in flagged)
+                        + "."
+                    )
+                elif any(k in q_low for k in ("budget", "dept", "department", "cost center")):
+                    top_b = max(buds, key=lambda b: b["committed"] / max(1.0, b["allocated"]))
+                    pct = round((top_b["committed"] / top_b["allocated"]) * 100)
+                    answer = (
+                        f"Queried live budgets table across {len(buds)} departments: {top_b['dept']} has the highest utilization at "
+                        f"{pct}% (${top_b['committed']:,.0f} committed of ${top_b['allocated']:,.0f} allocated)."
+                    )
+                else:
+                    holds = [i for i in invs if i["status"] == "Exception"]
+                    answer = (
+                        f"Queried live SQLite ledger ({len(pos)} POs, {len(invs)} invoices): {len(holds)} invoices are currently held "
+                        f"({', '.join(h['id'] for h in holds)}) under auto-clear <= ${pol['auto_approve_limit']:,.0f} and VP ceiling <= ${pol['vp_escalation_limit']:,.0f}."
+                    )
+
+            title = f"Vexora Pulse Analysis ({engine_label})"
+            trace = (
+                f"[MCP SQL] Read-only SELECT across budgets, suppliers, purchase_orders, invoices\n"
+                f"[DLP SCRUB] Redacted {ssn_hits} SSN(s), {email_hits} Email(s) prior to synthesis\n"
+                f"[SQL GUARD] Blocked {sql_hits} write keyword(s) in user prompt\n"
+                f"[ENGINE] {engine_label}"
+            )
+            add_audit(conn, "Vexora_Pulse_AI", "Ad-Hoc Query", mode[:60], engine_label, "Blocked" if sql_hits else "200 OK")
 
         return {
             "title": title,
