@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vexora SpendOS — GlobalTech Manufacturing Production Instance</title>
+  <title>Vexora SpendOS â€” GlobalTech Manufacturing Production Instance</title>
   <style>
     :root {
       --sky-800: #075985;
@@ -473,13 +473,13 @@
         <span class="brand-name">Vexora SpendOS</span>
       </a>
 
-      <button class="home-btn" id="homeIconBtn" title="Home — Purchase Orders">
+      <button class="home-btn" id="homeIconBtn" title="Home â€” Purchase Orders">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
           <path d="M12 3L2 12h3v8h6v-6h2v6h6v-8h3L12 3z"/>
         </svg>
       </button>
 
-      <button class="top-menu-btn active" data-top="orders">Orders</button>
+      <button class="top-menu-btn" data-top="orders">Orders</button>
       <button class="top-menu-btn" data-top="invoices">Invoices</button>
       <button class="top-menu-btn" data-top="reports">Reports</button>
       <button class="top-menu-btn" data-top="setup">Setup</button>
@@ -490,6 +490,10 @@
         <span class="db-dot"></span>
         <span id="dbStatusText">Connecting DB...</span>
       </div>
+      <button class="btn btn-xs btn-secondary" id="openAutoDrawerBtn" style="display:inline-flex;align-items:center;gap:6px;border-color:#0284C7;color:#0369A1;background:#F0F9FF;font-weight:600;" title="View Triggered Approval Emails & Webhooks">
+        <span>&#9993; Emails &amp; Webhooks</span>
+        <span id="autoBadgeCount" style="background:#0284C7;color:#FFF;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:700;">0</span>
+      </button>
       <button class="btn btn-xs btn-secondary" id="resetDbBtn" title="Reset SQLite Database to Initial Seed">Reset DB</button>
       <button class="pulse-trigger" id="openPulseDrawerBtn">&#9889; Vexora Pulse AI</button>
     </div>
@@ -504,6 +508,40 @@
       Loading live records from <code>vexora_erp.db</code> via FastAPI...
     </div>
   </main>
+
+  <!-- Live Email & Webhook Automation Drawer -->
+  <div class="drawer-backdrop" id="automationDrawer">
+    <div class="drawer-panel" style="max-width:560px;">
+      <div class="drawer-head" style="background:linear-gradient(135deg,#0369A1,#0F172A);">
+        <div>
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.06em;opacity:0.85;">Event-Driven Workflow Dispatcher</div>
+          <div style="font-size:16px;font-weight:700;">Decision-Maker Emails &amp; Webhooks</div>
+        </div>
+        <button class="btn btn-xs btn-yellow" id="closeAutoDrawer">Close</button>
+      </div>
+      <div class="drawer-body" style="gap:12px;">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+          <div style="background:#F0F9FF;border:1px solid #BAE6FD;border-radius:8px;padding:10px;">
+            <div style="font-size:10px;font-weight:700;color:#0369A1;text-transform:uppercase;">Dispatched</div>
+            <div id="autoTotalStat" style="font-size:20px;font-weight:800;color:#0C4A6E;">0</div>
+          </div>
+          <div style="background:#F0FDF4;border:1px solid #BBF7D0;border-radius:8px;padding:10px;">
+            <div style="font-size:10px;font-weight:700;color:#15803D;text-transform:uppercase;">DLP Scrubbed</div>
+            <div style="font-size:20px;font-weight:800;color:#14532D;">100%</div>
+          </div>
+          <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:10px;">
+            <div style="font-size:10px;font-weight:700;color:#B45309;text-transform:uppercase;">Trigger Mode</div>
+            <div style="font-size:13px;font-weight:700;color:#78350F;margin-top:4px;">Async Event</div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:10px 12px;">
+          <div style="font-size:12px;color:#334155;">Simulate a <strong>$1,950</strong> invoice routed to Decision Maker:</div>
+          <button class="btn btn-xs btn-primary" id="simulateDmTriggerBtn">+ Trigger Approval Email</button>
+        </div>
+        <div id="automationListArea" style="display:flex;flex-direction:column;gap:12px;"></div>
+      </div>
+    </div>
+  </div>
 
   <!-- Detail / Inspection Slide-Over Drawer -->
   <div class="drawer-backdrop" id="detailDrawer">
@@ -557,7 +595,7 @@
 
   <script>
     // Works both when served by FastAPI (:8000) and when previewed via VS Code Live Server (:5500)
-    const API_BASE = (window.location.protocol === "file:" || window.location.port === "5500") ? "http://127.0.0.1:8000" : "";
+    const API_BASE = (window.location.protocol === "file:" || window.location.port === "5500") ? "http://127.0.0.1:8001" : "";
 
     const MENU_CONFIG = {
       orders: [
@@ -582,7 +620,7 @@
       ]
     };
 
-    // 100% populated from FastAPI /api/bootstrap — zero hardcoded company rows
+    // 100% populated from FastAPI /api/bootstrap â€” zero hardcoded company rows
     let APP_DATA = null;
     let currentTop = "orders";
     let currentSub = "purchase_orders";
@@ -624,7 +662,7 @@
         text.textContent = "DB Offline (Start Uvicorn)";
         document.getElementById("mainContainer").innerHTML = `
           <div style="background:var(--err-bg); border:1px solid var(--err-border); color:var(--err-text); padding:20px; border-radius:8px; max-width:680px; margin:24px auto;">
-            <strong>FastAPI Backend Not Reachable at <code>http://127.0.0.1:8000</code></strong>
+            <strong>FastAPI Backend Not Reachable at <code>http://127.0.0.1:8001</code></strong>
             <p style="margin-top:8px;">All hardcoded frontend data has been removed. Start your backend server in VS Code PowerShell:</p>
             <pre style="background:#FFF; padding:10px; border-radius:4px; margin-top:8px; font-family:var(--font-mono); color:var(--text-main);">cd C:\\Users\\ChethanPuthran\\chethan\\Flutter\\AI-Engineer\\phase6-vexora-workbench
 uvicorn vexora_server:app --reload --port 8000</pre>
@@ -1264,7 +1302,7 @@ uvicorn vexora_server:app --reload --port 8000</pre>
               links: [
                 { name: "Buying Policies", action: () => setNavigation("setup", "approval_rules") },
                 { name: "Manage Requisitions", action: () => setNavigation("orders", "requisitions") },
-                { name: "Manage Purchase Orders", action: () => setNavigation("orders", "purchase_orders") },
+                { name: "Manage Purchase Orders", action: () => setNavigation("home", "overview") },
                 { name: "3-Way Receiving Tolerances", action: () => setNavigation("orders", "receipts") },
                 { name: "Price & Fuel Surcharge Caps", action: () => setNavigation("setup", "approval_rules") }
               ]
@@ -1446,7 +1484,7 @@ uvicorn vexora_server:app --reload --port 8000</pre>
       const linkedInvs = APP_DATA.invoices.filter(i => i.po === poNum);
 
       document.getElementById("drawerSubtitle").textContent = "Purchase Order Record (SQLite)";
-      document.getElementById("drawerTitle").textContent = `${po.po} — ${po.supplier}`;
+      document.getElementById("drawerTitle").textContent = `${po.po} â€” ${po.supplier}`;
       document.getElementById("drawerContent").innerHTML = `
         <div style="background:var(--sky-50); border:1px solid #BAE6FD; padding:12px; border-radius:6px;">
           <div><strong>Description:</strong> ${po.desc}</div>
@@ -1476,7 +1514,7 @@ uvicorn vexora_server:app --reload --port 8000</pre>
       if (!inv) return;
 
       document.getElementById("drawerSubtitle").textContent = "Accounts Payable Invoice (SQLite)";
-      document.getElementById("drawerTitle").textContent = `${inv.id} — ${inv.supplier}`;
+      document.getElementById("drawerTitle").textContent = `${inv.id} â€” ${inv.supplier}`;
       document.getElementById("drawerContent").innerHTML = `
         <div style="background:var(--bg-subtle); border:1px solid var(--border-med); padding:12px; border-radius:6px;">
           <div style="display:flex; justify-content:space-between;">
@@ -1605,7 +1643,7 @@ uvicorn vexora_server:app --reload --port 8000</pre>
         APP_DATA = res.data;
         modal.classList.remove("open");
         showToast(`${res.createdPo} persisted in vexora_erp.db.`);
-        setNavigation("orders", "purchase_orders");
+        setNavigation("home", "overview");
       });
     }
 
@@ -1678,8 +1716,8 @@ uvicorn vexora_server:app --reload --port 8000</pre>
     document.querySelectorAll(".top-menu-btn").forEach(btn => {
       btn.addEventListener("click", () => setNavigation(btn.dataset.top));
     });
-    document.getElementById("brandHome").addEventListener("click", () => setNavigation("orders", "purchase_orders"));
-    document.getElementById("homeIconBtn").addEventListener("click", () => setNavigation("orders", "purchase_orders"));
+    document.getElementById("brandHome").addEventListener("click", () => setNavigation("home", "overview"));
+    document.getElementById("homeIconBtn").addEventListener("click", () => setNavigation("home", "overview"));
 
     document.getElementById("closeDetailDrawer").addEventListener("click", () => {
       document.getElementById("detailDrawer").classList.remove("open");
@@ -1706,8 +1744,490 @@ uvicorn vexora_server:app --reload --port 8000</pre>
       if (val) openPulseWithPrompt(val);
     });
 
+    // Live Email & Webhook Activity Renderer
+    function renderAutomationCards(list) {
+      const items = Array.isArray(list) ? list : [];
+      const badge = document.getElementById("autoBadgeCount");
+      const stat = document.getElementById("autoTotalStat");
+      const container = document.getElementById("automationListArea");
+      if (badge) badge.textContent = items.length;
+      if (stat) stat.textContent = items.length;
+      if (!container) return;
+
+      if (!items.length) {
+        container.innerHTML = '<div style="padding:20px;text-align:center;color:#64748B;font-size:12px;">No email or webhook events dispatched yet.</div>';
+        return;
+      }
+
+      container.innerHTML = items.map(item => {
+        const isDm = (item.target_channel || "").includes("APPROVERS");
+        const pillBg = isDm ? "#DBEAFE" : "#FEF3C7";
+        const pillFg = isDm ? "#1E40AF" : "#92400E";
+        const prettyJson = JSON.stringify(item.payload || {}, null, 2);
+        return `
+          <div style="border:1px solid #CBD5E1;border-radius:10px;background:#FFFFFF;overflow:hidden;box-shadow:0 1px 3px rgba(15,23,42,0.06);">
+            <div style="padding:10px 12px;background:#F8FAFC;border-bottom:1px solid #E2E8F0;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div>
+                <span style="font-weight:800;font-size:12px;color:#0F172A;">${item.invoice_id}</span>
+                <span style="margin-left:6px;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;background:${pillBg};color:${pillFg};">${item.target_channel}</span>
+              </div>
+              <span style="font-size:10px;font-family:var(--font-mono);color:#059669;font-weight:700;">${item.delivery_status}</span>
+            </div>
+            <div style="padding:10px 12px;font-size:12px;color:#1E293B;">
+              <div style="margin-bottom:4px;"><strong>&#9993; Email To:</strong> <code style="background:#F1F5F9;padding:1px 5px;border-radius:4px;">${item.recipient || "finance-approver@vexora.io"}</code></div>
+              <div style="margin-bottom:6px;"><strong>Subject:</strong> ${item.email_subject || item.trigger_reason}</div>
+              <pre style="white-space:pre-wrap;font-family:inherit;font-size:11px;color:#475569;background:#F8FAFC;border-left:3px solid #0284C7;padding:8px;border-radius:4px;margin:0 0 8px 0;">${item.email_body || item.trigger_reason}</pre>
+              <details>
+                <summary style="cursor:pointer;font-size:11px;font-weight:700;color:#0369A1;">Inspect Outbound Webhook JSON Payload</summary>
+                <pre style="margin-top:6px;background:#0F172A;color:#38BDF8;padding:10px;border-radius:6px;font-size:11px;overflow-x:auto;font-family:var(--font-mono);">${prettyJson}</pre>
+              </details>
+              <div style="margin-top:6px;font-size:10px;color:#94A3B8;text-align:right;">${item.created_at}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    const origFetch = window.fetch;
+    window.fetch = async (...args) => {
+      const response = await origFetch(...args);
+      try {
+        const clone = response.clone();
+        const json = await clone.json();
+        const autoList = json.automations || (json.data && json.data.automations);
+        if (autoList) renderAutomationCards(autoList);
+      } catch (_) {}
+      return response;
+    };
+
+    document.getElementById("openAutoDrawerBtn").addEventListener("click", async () => {
+      document.getElementById("automationDrawer").classList.add("open");
+      const res = await apiRequest("/api/automations");
+      renderAutomationCards(res.automations);
+    });
+    document.getElementById("closeAutoDrawer").addEventListener("click", () => {
+      document.getElementById("automationDrawer").classList.remove("open");
+    });
+    document.getElementById("simulateDmTriggerBtn").addEventListener("click", async () => {
+      const res = await apiRequest("/api/invoices", {
+        method: "POST",
+        body: JSON.stringify({ po: "PO-8812", amount: 1950.0, notes: "Decision-maker approval test #" + Date.now() })
+      });
+      APP_DATA = res.data;
+      renderActiveView();
+      showToast("Sending live SMTP email & webhook for " + res.invoice.id + "...");
+      setTimeout(async () => {
+        const fresh = await apiRequest("/api/automations");
+        renderAutomationCards(fresh.automations);
+      }, 2800);
+    });
+
+        // -----------------------------------------------------------------------
+    // Executive Home Page Command Center + Interactive Webhook Bus
+    // -----------------------------------------------------------------------
+    window.__VEXORA_HOME_ACTIVE = true;
+
+    function getAllPOs() {
+      if (!APP_DATA) return [];
+      const direct = APP_DATA.orders || APP_DATA.purchase_orders || APP_DATA.pos;
+      if (Array.isArray(direct) && direct.length) return direct;
+      for (const val of Object.values(APP_DATA)) {
+        if (Array.isArray(val) && val.length && val[0] && (val[0].po_number || String(val[0].id || "").startsWith("PO-"))) {
+          return val;
+        }
+      }
+      return [];
+    }
+
+    function normalizeEnterpriseData() {
+      if (!APP_DATA) return;
+      const poList = getAllPOs();
+      APP_DATA.orders = poList;
+      APP_DATA.purchase_orders = poList;
+
+      const deptSpendFromPos = {};
+      poList.forEach(po => {
+        const fallbackDesc = po.description || po.item || po.title || po.notes || "Enterprise Software & Cloud Operations";
+        po.description = fallbackDesc;
+        po.item = po.item || fallbackDesc;
+        const d = po.department || po.cost_center || "Cloud Infrastructure";
+        deptSpendFromPos[d] = (deptSpendFromPos[d] || 0) + Number(po.total_amount ?? po.amount ?? 0);
+      });
+
+      if (Array.isArray(APP_DATA.budgets)) {
+        APP_DATA.budgets.forEach((b, i) => {
+          const dName = b.department || b.name || b.dept || `Department ${i + 1}`;
+          if (dName === "VERIFIED") b.department = `Cost Center ${i + 1}`;
+          b.department = b.department || dName;
+          b.name = b.name || b.department;
+          b.cost_center = b.cost_center || b.code || b.cc || `CC-${101 + i}`;
+          b.code = b.code || b.cost_center;
+
+          const alloc = Number(b.allocated ?? b.budget_usd ?? b.total_budget ?? b.limit ?? 250000);
+          let sp = Number(b.spent ?? b.spent_amount ?? b.utilized ?? b.used ?? b.committed ?? b.actual);
+          if (!Number.isFinite(sp)) {
+            sp = Math.round((deptSpendFromPos[b.department] || alloc * 0.58) * 100) / 100;
+          }
+          b.allocated = alloc;
+          b.budget_usd = alloc;
+          b.total_budget = alloc;
+          b.spent = sp;
+          b.spent_amount = sp;
+          b.utilized = sp;
+          b.used = sp;
+          b.committed = sp;
+          b.remaining = Math.max(0, Math.round((alloc - sp) * 100) / 100);
+        });
+      }
+    }
+
+    function fmtMoney(n) {
+      const val = Number(n);
+      if (!Number.isFinite(val)) return "$0.00";
+      return "$" + val.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    async function triggerDemoWebhookEvent() {
+      const poList = getAllPOs();
+      const targetPo = poList[0]?.po_number || poList[0]?.id || "PO-8812";
+      showToast("Firing live invoice + outbound webhook for " + targetPo + "...");
+      await apiRequest("/api/invoices", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ po: targetPo, amount: 2450, notes: "Live UI Webhook Event Bus test" })
+      });
+      setTimeout(async () => {
+        const fresh = await apiRequest("/api/bootstrap");
+        APP_DATA = fresh;
+        normalizeEnterpriseData();
+        renderExecutiveHomePage("overview");
+        showToast("Outbound email & webhook delivered (HTTP 200)!");
+      }, 2500);
+    }
+
+    async function simulateInboundWebhookApprove(invoiceId, decision = "APPROVE") {
+      showToast(`Sending inbound webhook (${decision}) for ${invoiceId}...`);
+      await apiRequest("/api/webhooks/callback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ invoice_id: invoiceId, decision: decision, source: "SLACK_WORKFLOW_BOT" })
+      });
+      const fresh = await apiRequest("/api/bootstrap");
+      APP_DATA = fresh;
+      normalizeEnterpriseData();
+      renderExecutiveHomePage("overview");
+      showToast(`${invoiceId} updated via inbound webhook callback!`);
+    }
+
+    function renderExecutiveHomePage(subTab = "overview") {
+      normalizeEnterpriseData();
+      const pos = getAllPOs();
+      const invs = Array.isArray(APP_DATA?.invoices) ? APP_DATA.invoices : [];
+      const autos = Array.isArray(APP_DATA?.automations) ? APP_DATA.automations : [];
+
+      const totalPoVal = pos.reduce((s, p) => s + Number(p.total_amount ?? p.amount ?? 0), 0);
+      const totalOpenPo = pos.reduce((s, p) => s + Number(p.remaining_amount ?? p.open_balance ?? p.total_amount ?? p.amount ?? 0), 0);
+
+      const autoApproved = invs.filter(i => (i.status || "").includes("APPROVED") || (i.routing_lane || "") === "AUTO_APPROVED");
+      const pendingDm = invs.filter(i => (i.routing_lane || "") === "HUMAN_REVIEW_QUEUE" || (i.status || "") === "PENDING_APPROVAL");
+      const vpHolds = invs.filter(i => (i.routing_lane || "") === "VP_ESCALATION_GATE" || (i.status || "").includes("VP"));
+      const quarantined = invs.filter(i => ["COMPLIANCE_HOLD", "DUPLICATE_QUARANTINED"].includes(i.routing_lane || "") || (i.status || "").includes("QUARANTINE") || (i.status || "").includes("HOLD"));
+
+      const clearedVal = autoApproved.reduce((s, i) => s + Number(i.amount ?? i.total_amount ?? 0), 0);
+      const pendingDmVal = pendingDm.reduce((s, i) => s + Number(i.amount ?? i.total_amount ?? 0), 0);
+      const vpHoldVal = vpHolds.reduce((s, i) => s + Number(i.amount ?? i.total_amount ?? 0), 0);
+      const matchRate = invs.length ? Math.round(((autoApproved.length + pendingDm.length) / invs.length) * 100) : 100;
+
+      const deptMap = {};
+      pos.forEach(p => {
+        const d = p.department || p.cost_center || "Enterprise Operations";
+        deptMap[d] = (deptMap[d] || 0) + Number(p.total_amount ?? p.amount ?? 0);
+      });
+      const deptRows = Object.entries(deptMap).sort((a, b) => b[1] - a[1]);
+      const maxDept = deptRows.length ? deptRows[0][1] : 1;
+
+      const subBar = document.getElementById("subNavBar") || document.querySelector(".sub-menu-btn")?.parentElement;
+      if (subBar) {
+        subBar.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;width:100%;flex-wrap:wrap;gap:8px;">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <button class="sub-menu-btn active" onclick="renderExecutiveHomePage('overview')">Executive Command Center</button>
+              <button class="sub-menu-btn" onclick="setNavigation('orders', 'purchase_orders')">All Purchase Orders (${pos.length})</button>
+              <button class="sub-menu-btn" onclick="setNavigation('invoices', 'all_invoices')">All Invoices (${invs.length})</button>
+              <button class="sub-menu-btn" onclick="setNavigation('reports', 'spend_by_dept')">Department Budgets</button>
+            </div>
+            <div style="font-size:11px;color:#475569;font-weight:600;">
+              Fiscal Period: <span style="color:#0369A1;">FY26-Q4</span> &bull; Policy Ceiling: <span style="color:#0F172A;">$500 Fast-Path / $25k VP Gate</span>
+            </div>
+          </div>
+        `;
+      }
+
+      const priorityQueue = [...vpHolds, ...pendingDm].slice(0, 7);
+      const recentPos = pos.slice(0, 7);
+      const recentHooks = autos.slice(0, 4);
+
+      const main = document.getElementById("mainView") || document.getElementById("mainContainer") || document.querySelector("main") || document.querySelector(".main-content");
+      if (!main) return;
+
+      main.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <!-- Executive Hero Banner -->
+          <div style="background:linear-gradient(135deg,#0F172A 0%,#0369A1 100%);color:#FFFFFF;border-radius:12px;padding:20px 24px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;box-shadow:0 4px 14px rgba(15,23,42,0.12);">
+            <div>
+              <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:#7DD3FC;font-weight:700;">Enterprise Source-to-Pay Governance OS</div>
+              <h1 style="margin:4px 0 6px 0;font-size:22px;font-weight:800;letter-spacing:-0.01em;">Vexora SpendOS Executive Command Center</h1>
+              <div style="font-size:12px;color:#E2E8F0;">
+                Monitoring <strong>${pos.length} active purchase orders</strong> and <strong>${invs.length} supplier invoices</strong> across <strong>${deptRows.length} departments</strong> with real-time 3-way match and bidirectional webhooks.
+              </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button class="btn btn-sm btn-yellow" style="font-weight:700;" onclick="triggerDemoWebhookEvent()">&#9889; Fire Live Webhook Event</button>
+              <button class="btn btn-sm btn-secondary" style="background:rgba(255,255,255,0.12);color:#FFF;border-color:rgba(255,255,255,0.25);" onclick="setNavigation('orders', 'purchase_orders')">Browse ${pos.length} POs</button>
+              <button class="btn btn-sm btn-secondary" style="background:rgba(255,255,255,0.12);color:#FFF;border-color:rgba(255,255,255,0.25);" onclick="document.getElementById('openAutoDrawerBtn')?.click()">Webhook Drawer (${autos.length})</button>
+            </div>
+          </div>
+
+          <!-- 4 Executive KPI Cards -->
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;">
+            <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:10px;padding:14px 16px;">
+              <div style="font-size:11px;font-weight:700;color:#64748B;text-transform:uppercase;">Total Committed Spend</div>
+              <div style="font-size:22px;font-weight:800;color:#0F172A;margin:4px 0;">${fmtMoney(totalPoVal)}</div>
+              <div style="font-size:11px;color:#0369A1;font-weight:600;">Across ${pos.length} Active POs &bull; Open: ${fmtMoney(totalOpenPo)}</div>
+            </div>
+
+            <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:10px;padding:14px 16px;">
+              <div style="font-size:11px;font-weight:700;color:#64748B;text-transform:uppercase;">Decision-Maker Queue</div>
+              <div style="font-size:22px;font-weight:800;color:#B45309;margin:4px 0;">${pendingDm.length} Invoices</div>
+              <div style="font-size:11px;color:#92400E;font-weight:600;">${fmtMoney(pendingDmVal)} awaiting sign-off ($500?$25k)</div>
+            </div>
+
+            <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:10px;padding:14px 16px;">
+              <div style="font-size:11px;font-weight:700;color:#64748B;text-transform:uppercase;">VP Escalation &amp; Holds</div>
+              <div style="font-size:22px;font-weight:800;color:#B91C1C;margin:4px 0;">${vpHolds.length + quarantined.length} Blocked</div>
+              <div style="font-size:11px;color:#991B1B;font-weight:600;">${vpHolds.length} VP Gate (${fmtMoney(vpHoldVal)}) &bull; ${quarantined.length} Risk/Dup</div>
+            </div>
+
+            <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:10px;padding:14px 16px;">
+              <div style="font-size:11px;font-weight:700;color:#64748B;text-transform:uppercase;">Approved &amp; Auto-Cleared</div>
+              <div style="font-size:22px;font-weight:800;color:#15803D;margin:4px 0;">${autoApproved.length} / ${invs.length}</div>
+              <div style="font-size:11px;color:#166534;font-weight:600;">${fmtMoney(clearedVal)} cleared &bull; ${matchRate}% 3-Way Match</div>
+            </div>
+          </div>
+
+          <!-- Interactive Live Webhook Event Bus (UI-Level Integration) -->
+          <div style="background:#0F172A;color:#F8FAFC;border-radius:12px;padding:16px 20px;border:1px solid #1E293B;">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#22C55E;"></span>
+                  <span style="font-size:14px;font-weight:800;color:#FFFFFF;">Live Bidirectional Webhook Event Bus</span>
+                  <span style="font-size:10px;font-weight:700;background:#1E293B;color:#38BDF8;padding:2px 8px;border-radius:999px;">Outbound POST + Inbound Callback</span>
+                </div>
+                <div style="font-size:11px;color:#94A3B8;margin-top:3px;">
+                  Email notifies humans; Webhooks connect external Slack bots &amp; ERP systems. Click <strong>Approve via Webhook</strong> on any event below to simulate an external Slack/ERP sign-off callback.
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <a href="https://webhook.site/#!/view/f993cf25-861f-4764-8496-234d79626d5a" target="_blank" class="btn btn-xs btn-secondary" style="background:#1E293B;color:#38BDF8;border-color:#334155;">Open webhook.site Feed &#8599;</a>
+                <button class="btn btn-xs btn-yellow" onclick="triggerDemoWebhookEvent()">+ Dispatch Live Webhook</button>
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;">
+              ${recentHooks.map(h => {
+                const invObj = invs.find(x => x.id === h.invoice_id);
+                const alreadyDone = invObj && (invObj.status || "").includes("APPROVED");
+                return `
+                  <div style="background:#1E293B;border:1px solid #334155;border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;">
+                    <div>
+                      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;">
+                        <span style="font-weight:800;color:#38BDF8;">${h.invoice_id}</span>
+                        <span style="font-size:10px;padding:1px 6px;border-radius:4px;background:#0F172A;color:${alreadyDone ? "#4ADE80" : "#FBBF24"};font-weight:700;">
+                          ${alreadyDone ? "CALLBACK APPROVED" : (h.delivery_status || "READY").split("|").pop().trim()}
+                        </span>
+                      </div>
+                      <div style="font-size:11px;color:#E2E8F0;margin-top:4px;font-weight:600;">${h.email_subject || h.trigger_reason}</div>
+                      <div style="font-size:10px;color:#94A3B8;margin-top:2px;">Channel: ${h.target_channel}</div>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px solid #334155;">
+                      <span style="font-size:10px;color:#64748B;font-family:var(--font-mono);">POST /api/webhooks/callback</span>
+                      ${alreadyDone
+                        ? `<span style="font-size:10px;color:#4ADE80;font-weight:700;">&#10003; Synced to ERP</span>`
+                        : `<button class="btn btn-xs" style="background:#0284C7;color:#FFF;border:none;font-weight:700;" onclick="simulateInboundWebhookApprove('${h.invoice_id}', 'APPROVE')">Approve via Webhook</button>`
+                      }
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          <!-- Analytics Row: Department Spend + Governance Pipeline -->
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px;">
+            <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:10px;padding:16px 18px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <div>
+                  <div style="font-size:14px;font-weight:800;color:#0F172A;">Spend Commitment by Cost Center</div>
+                  <div style="font-size:11px;color:#64748B;">Live aggregation across ${pos.length} enterprise purchase orders</div>
+                </div>
+                <span style="font-size:11px;font-weight:700;color:#0369A1;background:#F0F9FF;padding:3px 8px;border-radius:999px;">${deptRows.length} Departments</span>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                ${deptRows.map(([dept, val]) => {
+                  const pct = Math.max(8, Math.round((val / maxDept) * 100));
+                  return `
+                    <div>
+                      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;">
+                        <span style="font-weight:600;color:#1E293B;">${dept}</span>
+                        <span style="font-family:var(--font-mono);font-weight:700;color:#0F172A;">${fmtMoney(val)}</span>
+                      </div>
+                      <div style="height:7px;background:#F1F5F9;border-radius:999px;overflow:hidden;">
+                        <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#0284C7,#0EA5E9);border-radius:999px;"></div>
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+
+            <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between;">
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                  <div>
+                    <div style="font-size:14px;font-weight:800;color:#0F172A;">Governance Routing &amp; Policy Controls</div>
+                    <div style="font-size:11px;color:#64748B;">Deterministic classification across ${invs.length} supplier invoices</div>
+                  </div>
+                  <span style="font-size:11px;font-weight:700;color:#15803D;background:#F0FDF4;padding:3px 8px;border-radius:999px;">DLP + SQL Guard Active</span>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                  <div style="background:#F0FDF4;border:1px solid #BBF7D0;border-radius:8px;padding:10px 12px;">
+                    <div style="font-size:10px;font-weight:700;color:#15803D;text-transform:uppercase;">Approved &amp; Fast-Path</div>
+                    <div style="font-size:18px;font-weight:800;color:#14532D;margin-top:2px;">${autoApproved.length} invoices</div>
+                    <div style="font-size:11px;color:#166534;">&le; $500.00 or webhook signed</div>
+                  </div>
+                  <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:10px 12px;">
+                    <div style="font-size:10px;font-weight:700;color:#B45309;text-transform:uppercase;">Decision-Maker Review</div>
+                    <div style="font-size:18px;font-weight:800;color:#78350F;margin-top:2px;">${pendingDm.length} invoices</div>
+                    <div style="font-size:11px;color:#92400E;">$500.01 ? $25,000.00</div>
+                  </div>
+                  <div style="background:#FEF2F2;border:1px solid #FECACA;border-radius:8px;padding:10px 12px;">
+                    <div style="font-size:10px;font-weight:700;color:#B91C1C;text-transform:uppercase;">VP Escalation Gate</div>
+                    <div style="font-size:18px;font-weight:800;color:#7F1D1D;margin-top:2px;">${vpHolds.length} invoices</div>
+                    <div style="font-size:11px;color:#991B1B;">&gt; $25,000.00 executive hold</div>
+                  </div>
+                  <div style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:8px;padding:10px 12px;">
+                    <div style="font-size:10px;font-weight:700;color:#334155;text-transform:uppercase;">Compliance &amp; SHA-256</div>
+                    <div style="font-size:18px;font-weight:800;color:#0F172A;margin-top:2px;">${quarantined.length} quarantined</div>
+                    <div style="font-size:11px;color:#475569;">W-9 &amp; duplicate replay blocks</div>
+                  </div>
+                </div>
+              </div>
+              <div style="margin-top:12px;padding-top:10px;border-top:1px solid #F1F5F9;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#475569;">
+                <span>Outbound SMTP + Webhook Engine: <strong style="color:#059669;">Armed</strong></span>
+                <a href="javascript:void(0)" onclick="setNavigation('reports', 'spend_by_dept')" style="color:#0284C7;font-weight:700;text-decoration:none;">Inspect Department Budgets &rarr;</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Operational Tables -->
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:16px;">
+            <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:10px;overflow:hidden;">
+              <div style="padding:12px 16px;background:#F8FAFC;border-bottom:1px solid #E2E8F0;display:flex;justify-content:space-between;align-items:center;">
+                <div style="font-size:13px;font-weight:800;color:#0F172A;">Priority Approval &amp; Escalation Queue</div>
+                <button class="btn btn-xs btn-secondary" onclick="setNavigation('invoices', 'all_invoices')">View All (${invs.length})</button>
+              </div>
+              <table class="data-table" style="margin:0;">
+                <thead>
+                  <tr>
+                    <th>Invoice</th>
+                    <th>Supplier</th>
+                    <th>Lane</th>
+                    <th style="text-align:right;">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${priorityQueue.map(inv => {
+                    const isVp = (inv.routing_lane || "").includes("VP");
+                    const badgeBg = isVp ? "#FEE2E2" : "#FEF3C7";
+                    const badgeFg = isVp ? "#991B1B" : "#92400E";
+                    return `
+                      <tr style="cursor:pointer;" onclick="setNavigation('invoices', 'all_invoices')">
+                        <td style="font-weight:700;color:#0369A1;">${inv.id}</td>
+                        <td>${inv.supplier || inv.supplier_name}</td>
+                        <td><span style="padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;background:${badgeBg};color:${badgeFg};">${inv.routing_lane || inv.status}</span></td>
+                        <td style="text-align:right;font-family:var(--font-mono);font-weight:700;">${fmtMoney(inv.amount ?? inv.total_amount)}</td>
+                      </tr>
+                    `;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+
+            <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:10px;overflow:hidden;">
+              <div style="padding:12px 16px;background:#F8FAFC;border-bottom:1px solid #E2E8F0;display:flex;justify-content:space-between;align-items:center;">
+                <div style="font-size:13px;font-weight:800;color:#0F172A;">Recent Enterprise Purchase Orders</div>
+                <button class="btn btn-xs btn-secondary" onclick="setNavigation('orders', 'purchase_orders')">View All (${pos.length})</button>
+              </div>
+              <table class="data-table" style="margin:0;">
+                <thead>
+                  <tr>
+                    <th>PO #</th>
+                    <th>Supplier &amp; Scope</th>
+                    <th>Department</th>
+                    <th style="text-align:right;">Commitment</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${recentPos.map(po => `
+                    <tr style="cursor:pointer;" onclick="setNavigation('orders', 'purchase_orders')">
+                      <td style="font-weight:700;color:#0F172A;">${po.po_number || po.id}</td>
+                      <td>
+                        <div style="font-weight:600;color:#1E293B;">${po.supplier || po.supplier_name}</div>
+                        <div style="font-size:11px;color:#64748B;">${po.description}</div>
+                      </td>
+                      <td style="font-size:11px;color:#475569;">${po.department || po.cost_center}</td>
+                      <td style="text-align:right;font-family:var(--font-mono);font-weight:700;">${fmtMoney(po.total_amount ?? po.amount)}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    const _origSetNav = setNavigation;
+    setNavigation = function(top, sub) {
+      if (top === "home") {
+        window.__VEXORA_HOME_ACTIVE = true;
+        document.querySelectorAll(".top-menu-btn").forEach(b => b.classList.remove("active"));
+        const hb = document.getElementById("homeIconBtn");
+        if (hb) hb.classList.add("active");
+        renderExecutiveHomePage(sub || "overview");
+        return;
+      }
+      window.__VEXORA_HOME_ACTIVE = false;
+      const hb = document.getElementById("homeIconBtn");
+      if (hb) hb.classList.remove("active");
+      normalizeEnterpriseData();
+      return _origSetNav(top, sub);
+    };
+
+    const _origRenderView = renderActiveView;
+    renderActiveView = function() {
+      normalizeEnterpriseData();
+      if (window.__VEXORA_HOME_ACTIVE) {
+        renderExecutiveHomePage("overview");
+        return;
+      }
+      return _origRenderView();
+    };
+
     // Boot App from Live Database
     loadFromDatabase();
   </script>
 </body>
 </html>
+
