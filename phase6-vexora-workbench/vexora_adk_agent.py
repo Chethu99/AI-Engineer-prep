@@ -1,4 +1,4 @@
-﻿"""Google ADK Multi-Step Governance & Exception Triage Agent for Vexora SpendOS."""
+"""Google ADK Multi-Step Governance & Exception Triage Agent for Vexora SpendOS."""
 from __future__ import annotations
 
 import os
@@ -265,3 +265,19 @@ def investigate_invoice(invoice_id: str) -> dict[str, Any]:
         "policy_citations": citations,
         "tool_trace": trace,
     }
+
+# --- Sprint 2: Multi-Agent Delegation & OTel Telemetry Hook ---
+import vexora_subagents as _vexora_subagents
+_VEXORA_COORDINATOR = _vexora_subagents.GovernanceCoordinatorAgent()
+def _wrap_with_coordinator(fn):
+    def _wrapped(invoice_id, *args, **kwargs):
+        res = fn(invoice_id, *args, **kwargs)
+        if isinstance(res, dict) and "multi_agent_delegation" not in res:
+            deleg = _VEXORA_COORDINATOR.orchestrate(str(invoice_id), res)
+            res["multi_agent_delegation"] = deleg
+            res["otel_trace_id"] = deleg["otel_trace_id"]
+        return res
+    return _wrapped
+for _fn_name in ["investigate_invoice", "run_adk_investigation", "run_governance_agent"]:
+    if _fn_name in globals() and callable(globals()[_fn_name]):
+        globals()[_fn_name] = _wrap_with_coordinator(globals()[_fn_name])

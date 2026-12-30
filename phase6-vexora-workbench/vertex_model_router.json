@@ -1,0 +1,28 @@
+{
+  "platform": "Google Cloud Vertex AI",
+  "routing_policy": {
+    "standard_triage": {
+      "primary_model": "gemini-2.5-flash",
+      "max_latency_ms": 2000,
+      "temperature": 0.1
+    },
+    "high_value_escalation": {
+      "primary_model": "gemini-2.5-pro",
+      "max_latency_ms": 4500,
+      "temperature": 0.0
+    },
+    "deterministic_fallback": {
+      "mode": "rule_engine_plus_hybrid_rag",
+      "trigger_on": [
+        "API_TIMEOUT",
+        "QUOTA_EXCEEDED",
+        "LOW_CONFIDENCE"
+      ]
+    }
+  },
+  "security": {
+    "pre_egress_pii_scrubbing": true,
+    "rbac_enforced": true,
+    "otel_export_path": "telemetry/otel_traces.jsonl"
+  }
+}

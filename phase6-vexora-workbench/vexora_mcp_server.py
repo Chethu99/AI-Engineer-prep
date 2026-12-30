@@ -1,5 +1,16 @@
-﻿"""Vexora SpendOS Model Context Protocol (MCP) Server (stdio JSON-RPC + FastAPI bridge)."""
+"""Vexora SpendOS Model Context Protocol (MCP) Server (stdio JSON-RPC + FastAPI bridge)."""
 from __future__ import annotations
+import vexora_rbac
+
+def _enforce_mcp_rbac(tool_name: str, args: dict):
+    role = (args or {}).get('caller_role', 'VP_FINANCE')
+    cc = (args or {}).get('cost_center') or (args or {}).get('department') or 'Cloud Infrastructure'
+    amt = float((args or {}).get('amount') or 0.0)
+    action = 'APPROVE' if 'approve' in (tool_name or '').lower() else 'READ'
+    if (args or {}).get('caller_role'):
+        return vexora_rbac.authorize_record_access(role, cc, amt, action)
+    return {'allowed': True, 'reason': 'DEFAULT_INTERNAL_SESSION', 'caller_role': role}
+
 
 import json
 import sqlite3
