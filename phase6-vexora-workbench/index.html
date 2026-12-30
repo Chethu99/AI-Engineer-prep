@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -486,6 +486,15 @@
     </div>
 
     <div class="nav-right">
+      <div style="display:inline-flex;align-items:center;gap:5px;background:#0F172A;border:1px solid #334155;padding:3px 8px;border-radius:6px;" title="Switch Active Caller Identity (RBAC)">
+        <span style="font-size:10px;font-weight:800;color:#38BDF8;text-transform:uppercase;">Role:</span>
+        <select id="globalRbacRoleSelect" onchange="setVexoraRole(this.value)" style="background:#0F172A;color:#F8FAFC;border:none;font-size:11px;font-weight:700;cursor:pointer;outline:none;">
+          <option value="VP_FINANCE">VP_FINANCE ($10M)</option>
+          <option value="DEPT_LEAD_CLOUD">DEPT_LEAD_CLOUD ($25k)</option>
+          <option value="DEPT_LEAD_SECURITY">DEPT_LEAD_SECURITY ($25k)</option>
+          <option value="AP_SPECIALIST">AP_SPECIALIST (Read-Only)</option>
+        </select>
+      </div>
       <div class="db-pill" id="dbStatusPill">
         <span class="db-dot"></span>
         <span id="dbStatusText">Connecting DB...</span>
@@ -637,9 +646,14 @@
     }
 
     async function apiRequest(path, options = {}) {
+      const mergedHeaders = {
+        "Content-Type": "application/json",
+        "X-Vexora-Role": (typeof window.getVexoraRole === "function" ? window.getVexoraRole() : "VP_FINANCE"),
+        ...(options.headers || {})
+      };
       const res = await fetch(`${API_BASE}${path}`, {
-        headers: { "Content-Type": "application/json" },
-        ...options
+        ...options,
+        headers: mergedHeaders
       });
       if (!res.ok) {
         const errText = await res.text();
@@ -1535,9 +1549,10 @@ uvicorn vexora_server:app --reload --port 8000</pre>
           <div style="margin-top:3px;">${inv.policyNote}</div>
         </div>
 
+        <div id="drawerRbacAlert"></div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
           ${inv.status !== "Approved"
-            ? `<button class="btn btn-primary" onclick="approveInvoice('${inv.id}'); document.getElementById('detailDrawer').classList.remove('open');">Approve &amp; Deduct PO Budget</button>`
+            ? `<button class="btn btn-primary" id="btnDrawerApprove_${inv.id}" onclick="approveInvoice('${inv.id}')">Approve &amp; Deduct PO Budget</button>`
             : `<span class="badge badge-ok">Approved &amp; Committed in DB</span>`}
           <button class="btn" style="background:#4F46E5;color:#FFF;border:none;font-weight:700;" onclick="document.getElementById('detailDrawer').classList.remove('open'); openAdkAgentDrawer('${inv.id}');">
             &#129302; Multi-Agent ADK Audit
@@ -1551,10 +1566,32 @@ uvicorn vexora_server:app --reload --port 8000</pre>
     };
 
     window.approveInvoice = async function(invId) {
-      const res = await apiRequest(`/api/invoices/${encodeURIComponent(invId)}/approve`, { method: "POST" });
-      APP_DATA = res.data;
-      showToast(`${invId} approved and PO balance deducted in SQLite.`);
-      renderActiveView();
+      const alertBox = document.getElementById("drawerRbacAlert");
+      if (alertBox) alertBox.innerHTML = "";
+      try {
+        const res = await apiRequest(`/api/invoices/${encodeURIComponent(invId)}/approve`, { method: "POST" });
+        APP_DATA = res.data;
+        const drawer = document.getElementById("detailDrawer");
+        if (drawer) drawer.classList.remove("open");
+        showToast(`${invId} approved by ${window.getVexoraRole()} and PO balance deducted in SQLite.`);
+        renderActiveView();
+      } catch (err) {
+        let msg = err.message || "RBAC Authorization Denied";
+        try {
+          const parsed = JSON.parse(msg);
+          if (parsed.detail) msg = parsed.detail;
+        } catch (_) {}
+        if (alertBox) {
+          alertBox.innerHTML = `
+            <div style="background:#FEF2F2;border:1.5px solid #DC2626;color:#991B1B;padding:10px 12px;border-radius:6px;font-size:12px;">
+              <div style="font-weight:800;display:flex;align-items:center;gap:6px;">&#128683; HTTP 403 &mdash; RBAC SECURITY GATE BLOCKED</div>
+              <div style="margin-top:4px;font-family:var(--font-mono);font-size:11px;">${msg}</div>
+              <div style="margin-top:6px;font-size:11px;color:#7F1D1D;">Switch top-bar Role to <strong>VP_FINANCE</strong> to authorize invoices above $25,000.00.</div>
+            </div>
+          `;
+        }
+        showToast(`403 Blocked: ${msg}`);
+      }
     };
 
     window.approveReq = async function(reqId) {
@@ -2520,13 +2557,28 @@ uvicorn vexora_server:app --reload --port 8000</pre>
 </div>
 
 <script>
-window.VEXORA_ACTIVE_ROLE = window.VEXORA_ACTIVE_ROLE || "VP_FINANCE";
+window.getVexoraRole = function() {
+  return sessionStorage.getItem("vexora_active_role") || window.VEXORA_ACTIVE_ROLE || "VP_FINANCE";
+};
+window.VEXORA_ACTIVE_ROLE = window.getVexoraRole();
 window.setVexoraRole = function(role) {
   window.VEXORA_ACTIVE_ROLE = role;
+  sessionStorage.setItem("vexora_active_role", role);
+  ["globalRbacRoleSelect", "vexoraRoleSelect"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && el.value !== role) el.value = role;
+  });
   if (typeof showToast === "function") {
     showToast("Active RBAC Caller Role switched to: " + role);
   }
 };
+document.addEventListener("DOMContentLoaded", () => {
+  const saved = window.getVexoraRole();
+  ["globalRbacRoleSelect", "vexoraRoleSelect"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = saved;
+  });
+});
 
 (function() {
   const origFetch = window.fetch;
