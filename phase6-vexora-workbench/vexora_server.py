@@ -118,7 +118,7 @@ def seed_enterprise_scale_data() -> None:
             if po_table:
                 break
 
-        valid_po_status = sample_po.get("status", "OPEN")
+        valid_po_status = sample_po.get("status") or "Open"
 
         def smart_insert(table: str | None, data: dict) -> None:
             if not table or table not in table_set:
@@ -1352,6 +1352,117 @@ def receive_webhook_callback(payload: dict[str, Any]) -> dict[str, Any]:
         conn.commit()
 
     return {"ok": True, "invoice_id": invoice_id, "status": new_status, "source": source_sys}
+
+
+
+from vexora_rag import search_policies as rag_search_policies
+from vexora_adk_agent import investigate_invoice as adk_investigate_invoice
+from vexora_mcp_server import get_mcp_manifest as mcp_get_manifest, execute_mcp_tool as mcp_execute_tool
+
+
+@app.get("/api/rag/search")
+def api_rag_search(q: str = "", top_k: int = 4) -> dict[str, Any]:
+    """Hybrid BM25 + Semantic Policy & Contract RAG retrieval endpoint."""
+    results = rag_search_policies(query=q, top_k=top_k)
+    return {"ok": True, "query": q, "count": len(results), "results": results}
+
+
+@app.post("/api/agent/investigate")
+def api_agent_investigate(payload: dict[str, Any]) -> dict[str, Any]:
+    """Run multi-step Google ADK Governance Agent on an invoice and audit the trace."""
+    invoice_id = str(payload.get("invoice_id", "")).strip()
+    if not invoice_id:
+        raise HTTPException(status_code=400, detail="invoice_id is required")
+    res = adk_investigate_invoice(invoice_id)
+    try:
+        with get_db() as conn:
+            log_audit(
+                conn,
+                actor="VEXORA_ADK_AGENT",
+                action="ADK_INVOICE_INVESTIGATION",
+                entity=invoice_id,
+                details=f"Risk={res.get('risk_level')} | Rec={res.get('recommended_action')}",
+                severity="INFO",
+            )
+            conn.commit()
+    except Exception:
+        pass
+    return res
+
+
+@app.get("/api/mcp/manifest")
+def api_mcp_manifest() -> dict[str, Any]:
+    """Expose Model Context Protocol (MCP) tool definitions and stdio config."""
+    return mcp_get_manifest()
+
+
+@app.post("/api/mcp/call")
+def api_mcp_call(payload: dict[str, Any]) -> dict[str, Any]:
+    """Execute an MCP tools/call request through the SpendOS governance bridge."""
+    tool_name = str(payload.get("name", "")).strip()
+    arguments = payload.get("arguments") or {}
+    if not tool_name:
+        raise HTTPException(status_code=400, detail="MCP tool name is required")
+    result = mcp_execute_tool(tool_name, arguments)
+    try:
+        with get_db() as conn:
+            log_audit(
+                conn,
+                actor="MCP_CLIENT_BRIDGE",
+                action=f"MCP_TOOL_{tool_name.upper()}",
+                entity=str(arguments.get("invoice_id") or tool_name),
+                details=json.dumps(arguments)[:240],
+                severity="INFO",
+            )
+            conn.commit()
+    except Exception:
+        pass
+    return {"jsonrpc": "2.0", "tool": tool_name, "result": result}
+
+
+
+@app.post("/api/invoices/{invoice_id}/decision")
+def api_invoice_hitl_decision(invoice_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """Record an audited Human-in-the-Loop (HITL) approval or rejection decision."""
+    decision = str(payload.get("decision", "APPROVE")).upper().strip()
+    reviewer = str(payload.get("reviewer", "Enterprise Approver")).strip()
+    if decision not in {"APPROVE", "REJECT"}:
+        raise HTTPException(status_code=400, detail="decision must be APPROVE or REJECT")
+
+    new_status = "APPROVED" if decision == "APPROVE" else "REJECTED"
+    new_lane = "HITL_APPROVED" if decision == "APPROVE" else "HITL_REJECTED"
+
+    with get_db() as conn:
+        row = conn.execute("SELECT id FROM invoices WHERE id = ?", (invoice_id,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail=f"Invoice {invoice_id} not found")
+
+        inv_cols = {c[1] for c in conn.execute("PRAGMA table_info(invoices)").fetchall()}
+        sets, vals = [], []
+        if "status" in inv_cols:
+            sets.append("status = ?")
+            vals.append(new_status)
+        if "routing_lane" in inv_cols:
+            sets.append("routing_lane = ?")
+            vals.append(new_lane)
+        if "policy_note" in inv_cols:
+            sets.append("policy_note = ?")
+            vals.append(f"Signed off via HITL Governance Gate ({decision}) by {reviewer}")
+        if sets:
+            vals.append(invoice_id)
+            conn.execute(f"UPDATE invoices SET {', '.join(sets)} WHERE id = ?", tuple(vals))
+
+        log_audit(
+            conn,
+            actor="HITL_GOVERNANCE_GATE",
+            action=f"INVOICE_{new_status}",
+            entity=invoice_id,
+            details=f"Human sign-off ({decision}) recorded by {reviewer}",
+            severity="INFO",
+        )
+        conn.commit()
+
+    return {"ok": True, "invoice_id": invoice_id, "status": new_status, "routing_lane": new_lane}
 
 
 @app.get("/api/health")

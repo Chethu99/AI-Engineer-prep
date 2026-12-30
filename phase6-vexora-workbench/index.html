@@ -490,8 +490,8 @@
         <span class="db-dot"></span>
         <span id="dbStatusText">Connecting DB...</span>
       </div>
-      <button class="btn btn-xs btn-secondary" id="openAutoDrawerBtn" style="display:inline-flex;align-items:center;gap:6px;border-color:#0284C7;color:#0369A1;background:#F0F9FF;font-weight:600;" title="View Triggered Approval Emails & Webhooks">
-        <span>&#9993; Emails &amp; Webhooks</span>
+      <button class="btn btn-xs btn-secondary" id="openAutoDrawerBtn" style="display:inline-flex;align-items:center;gap:6px;border-color:#0284C7;color:#0369A1;background:#F0F9FF;font-weight:600;" title="View Triggered Approval Audit &amp; DLP Log">
+        <span>&#9993; Audit &amp; DLP Log</span>
         <span id="autoBadgeCount" style="background:#0284C7;color:#FFF;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:700;">0</span>
       </button>
       <button class="btn btn-xs btn-secondary" id="resetDbBtn" title="Reset SQLite Database to Initial Seed">Reset DB</button>
@@ -515,7 +515,7 @@
       <div class="drawer-head" style="background:linear-gradient(135deg,#0369A1,#0F172A);">
         <div>
           <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.06em;opacity:0.85;">Event-Driven Workflow Dispatcher</div>
-          <div style="font-size:16px;font-weight:700;">Decision-Maker Emails &amp; Webhooks</div>
+          <div style="font-size:16px;font-weight:700;">Decision-Maker Audit &amp; DLP Log</div>
         </div>
         <button class="btn btn-xs btn-yellow" id="closeAutoDrawer">Close</button>
       </div>
@@ -1978,13 +1978,14 @@ uvicorn vexora_server:app --reload --port 8000</pre>
               <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:#7DD3FC;font-weight:700;">Enterprise Source-to-Pay Governance OS</div>
               <h1 style="margin:4px 0 6px 0;font-size:22px;font-weight:800;letter-spacing:-0.01em;">Vexora SpendOS Executive Command Center</h1>
               <div style="font-size:12px;color:#E2E8F0;">
-                Monitoring <strong>${pos.length} active purchase orders</strong> and <strong>${invs.length} supplier invoices</strong> across <strong>${deptRows.length} departments</strong> with real-time 3-way match and bidirectional webhooks.
+                Monitoring <strong>${pos.length} active purchase orders</strong> and <strong>${invs.length} supplier invoices</strong> across <strong>${deptRows.length} departments</strong> with real-time 3-way match and pre-egress DLP governance.
               </div>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;">
-              <button class="btn btn-sm btn-yellow" style="font-weight:700;" onclick="triggerDemoWebhookEvent()">&#9889; Fire Live Webhook Event</button>
+              <button class="btn btn-sm" style="background:#4F46E5;color:#FFFFFF;border:1px solid #818CF8;font-weight:700;" onclick="openAdkAgentDrawer()">&#129302; ADK Agent &amp; MCP</button>
+              
               <button class="btn btn-sm btn-secondary" style="background:rgba(255,255,255,0.12);color:#FFF;border-color:rgba(255,255,255,0.25);" onclick="setNavigation('orders', 'purchase_orders')">Browse ${pos.length} POs</button>
-              <button class="btn btn-sm btn-secondary" style="background:rgba(255,255,255,0.12);color:#FFF;border-color:rgba(255,255,255,0.25);" onclick="document.getElementById('openAutoDrawerBtn')?.click()">Webhook Drawer (${autos.length})</button>
+              
             </div>
           </div>
 
@@ -1999,7 +2000,7 @@ uvicorn vexora_server:app --reload --port 8000</pre>
             <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:10px;padding:14px 16px;">
               <div style="font-size:11px;font-weight:700;color:#64748B;text-transform:uppercase;">Decision-Maker Queue</div>
               <div style="font-size:22px;font-weight:800;color:#B45309;margin:4px 0;">${pendingDm.length} Invoices</div>
-              <div style="font-size:11px;color:#92400E;font-weight:600;">${fmtMoney(pendingDmVal)} awaiting sign-off ($500?$25k)</div>
+              <div style="font-size:11px;color:#92400E;font-weight:600;">${fmtMoney(pendingDmVal)} awaiting sign-off ($500-$25k)</div>
             </div>
 
             <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:10px;padding:14px 16px;">
@@ -2019,18 +2020,14 @@ uvicorn vexora_server:app --reload --port 8000</pre>
           <div style="background:#0F172A;color:#F8FAFC;border-radius:12px;padding:16px 20px;border:1px solid #1E293B;">
             <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
               <div>
-                <div style="display:flex;align-items:center;gap:8px;">
-                  <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#22C55E;"></span>
-                  <span style="font-size:14px;font-weight:800;color:#FFFFFF;">Live Bidirectional Webhook Event Bus</span>
-                  <span style="font-size:10px;font-weight:700;background:#1E293B;color:#38BDF8;padding:2px 8px;border-radius:999px;">Outbound POST + Inbound Callback</span>
-                </div>
+                
                 <div style="font-size:11px;color:#94A3B8;margin-top:3px;">
                   Email notifies humans; Webhooks connect external Slack bots &amp; ERP systems. Click <strong>Approve via Webhook</strong> on any event below to simulate an external Slack/ERP sign-off callback.
                 </div>
               </div>
               <div style="display:flex;gap:8px;align-items:center;">
                 <a href="https://webhook.site/#!/view/f993cf25-861f-4764-8496-234d79626d5a" target="_blank" class="btn btn-xs btn-secondary" style="background:#1E293B;color:#38BDF8;border-color:#334155;">Open webhook.site Feed &#8599;</a>
-                <button class="btn btn-xs btn-yellow" onclick="triggerDemoWebhookEvent()">+ Dispatch Live Webhook</button>
+                
               </div>
             </div>
 
@@ -2054,7 +2051,7 @@ uvicorn vexora_server:app --reload --port 8000</pre>
                       <span style="font-size:10px;color:#64748B;font-family:var(--font-mono);">POST /api/webhooks/callback</span>
                       ${alreadyDone
                         ? `<span style="font-size:10px;color:#4ADE80;font-weight:700;">&#10003; Synced to ERP</span>`
-                        : `<button class="btn btn-xs" style="background:#0284C7;color:#FFF;border:none;font-weight:700;" onclick="simulateInboundWebhookApprove('${h.invoice_id}', 'APPROVE')">Approve via Webhook</button>`
+                        : ``
                       }
                     </div>
                   </div>
@@ -2109,7 +2106,7 @@ uvicorn vexora_server:app --reload --port 8000</pre>
                   <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:10px 12px;">
                     <div style="font-size:10px;font-weight:700;color:#B45309;text-transform:uppercase;">Decision-Maker Review</div>
                     <div style="font-size:18px;font-weight:800;color:#78350F;margin-top:2px;">${pendingDm.length} invoices</div>
-                    <div style="font-size:11px;color:#92400E;">$500.01 ? $25,000.00</div>
+                    <div style="font-size:11px;color:#92400E;">$500.01 - $25,000.00</div>
                   </div>
                   <div style="background:#FEF2F2;border:1px solid #FECACA;border-radius:8px;padding:10px 12px;">
                     <div style="font-size:10px;font-weight:700;color:#B91C1C;text-transform:uppercase;">VP Escalation Gate</div>
@@ -2124,7 +2121,7 @@ uvicorn vexora_server:app --reload --port 8000</pre>
                 </div>
               </div>
               <div style="margin-top:12px;padding-top:10px;border-top:1px solid #F1F5F9;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#475569;">
-                <span>Outbound SMTP + Webhook Engine: <strong style="color:#059669;">Armed</strong></span>
+                <span>Pre-Egress DLP + Audit Engine: <strong style="color:#059669;">Armed</strong></span>
                 <a href="javascript:void(0)" onclick="setNavigation('reports', 'spend_by_dept')" style="color:#0284C7;font-weight:700;text-decoration:none;">Inspect Department Budgets &rarr;</a>
               </div>
             </div>
@@ -2144,6 +2141,7 @@ uvicorn vexora_server:app --reload --port 8000</pre>
                     <th>Supplier</th>
                     <th>Lane</th>
                     <th style="text-align:right;">Amount</th>
+                    <th style="text-align:right;">ADK Agent</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -2157,6 +2155,7 @@ uvicorn vexora_server:app --reload --port 8000</pre>
                         <td>${inv.supplier || inv.supplier_name}</td>
                         <td><span style="padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;background:${badgeBg};color:${badgeFg};">${inv.routing_lane || inv.status}</span></td>
                         <td style="text-align:right;font-family:var(--font-mono);font-weight:700;">${fmtMoney(inv.amount ?? inv.total_amount)}</td>
+                        <td style="text-align:right;"><button class="btn btn-xs" style="background:#4F46E5;color:#FFF;border:none;font-weight:700;" onclick="event.stopPropagation(); openAdkAgentDrawer('${inv.id}')">Investigate</button></td>
                       </tr>
                     `;
                   }).join("")}
@@ -2184,7 +2183,7 @@ uvicorn vexora_server:app --reload --port 8000</pre>
                       <td style="font-weight:700;color:#0F172A;">${po.po_number || po.id}</td>
                       <td>
                         <div style="font-weight:600;color:#1E293B;">${po.supplier || po.supplier_name}</div>
-                        <div style="font-size:11px;color:#64748B;">${po.description}</div>
+                        <div style="font-size:11px;color:#64748B;">${po.description || po.item_desc || po.title || po.notes || 'Enterprise Cloud Commitment'}</div>
                       </td>
                       <td style="font-size:11px;color:#475569;">${po.department || po.cost_center}</td>
                       <td style="text-align:right;font-family:var(--font-mono);font-weight:700;">${fmtMoney(po.total_amount ?? po.amount)}</td>
@@ -2228,6 +2227,243 @@ uvicorn vexora_server:app --reload --port 8000</pre>
     // Boot App from Live Database
     loadFromDatabase();
   </script>
+
+<!-- ADK Agent + Hybrid RAG + MCP Studio Drawer -->
+<div id="adkMcpBackdrop" onclick="closeAdkAgentDrawer()" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.55);z-index:9990;"></div>
+<aside id="adkMcpDrawer" style="display:none;position:fixed;top:0;right:0;width:min(680px,96vw);height:100vh;background:#0F172A;color:#F8FAFC;z-index:9995;box-shadow:-12px 0 36px rgba(0,0,0,0.4);flex-direction:column;border-left:1px solid #1E293B;">
+  <div style="padding:16px 20px;background:linear-gradient(135deg,#1E1B4B 0%,#0F172A 100%);border-bottom:1px solid #334155;display:flex;justify-content:space-between;align-items:center;">
+    <div>
+      <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:#A5B4FC;font-weight:700;">Unified Agentic Architecture</div>
+      <div style="font-size:17px;font-weight:800;color:#FFFFFF;">Google ADK Agent &bull; Hybrid RAG &bull; MCP Server</div>
+    </div>
+    <button onclick="closeAdkAgentDrawer()" class="btn btn-sm" style="background:#334155;color:#FFF;border:none;font-weight:700;">Close</button>
+  </div>
+
+  <!-- Sub-tabs -->
+  <div style="display:flex;gap:8px;padding:10px 20px;background:#1E293B;border-bottom:1px solid #334155;">
+    <button id="tabBtnAdk" onclick="switchAdkMcpTab('adk')" class="btn btn-xs" style="background:#4F46E5;color:#FFF;border:none;font-weight:700;">1. ADK Governance Agent</button>
+    <button id="tabBtnRag" onclick="switchAdkMcpTab('rag')" class="btn btn-xs" style="background:#334155;color:#CBD5E1;border:none;font-weight:700;">2. Hybrid Policy RAG</button>
+    <button id="tabBtnMcp" onclick="switchAdkMcpTab('mcp')" class="btn btn-xs" style="background:#334155;color:#CBD5E1;border:none;font-weight:700;">3. MCP Server Inspector</button>
+  </div>
+
+  <!-- Tab 1: ADK Agent -->
+  <div id="panelAdk" style="padding:18px 20px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:14px;">
+    <div style="background:#1E293B;border:1px solid #334155;border-radius:10px;padding:12px 14px;">
+      <div style="font-size:11px;color:#94A3B8;margin-bottom:6px;">Select any escalated, held, or quarantined invoice to run a 4-step ADK tool investigation:</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <select id="adkInvoiceSelect" style="flex:1;min-width:220px;background:#0F172A;color:#F8FAFC;border:1px solid #475569;border-radius:6px;padding:7px 10px;font-size:12px;"></select>
+        <button onclick="runAdkInvestigation()" class="btn btn-sm" style="background:#4F46E5;color:#FFF;border:none;font-weight:700;">Run ADK Investigation</button>
+      </div>
+    </div>
+    <div id="adkResultArea" style="display:flex;flex-direction:column;gap:12px;"></div>
+  </div>
+
+  <!-- Tab 2: Hybrid Policy RAG -->
+  <div id="panelRag" style="padding:18px 20px;overflow-y:auto;flex:1;display:none;flex-direction:column;gap:14px;">
+    <div style="background:#1E293B;border:1px solid #334155;border-radius:10px;padding:12px 14px;">
+      <div style="font-size:11px;color:#94A3B8;margin-bottom:6px;">Hybrid BM25 Lexical + Concept-Expanded Semantic Search across SOPs &amp; Vendor MSAs:</div>
+      <div style="display:flex;gap:8px;">
+        <input id="ragQueryInput" type="text" value="VP escalation ceiling and SOC2 compliance" style="flex:1;background:#0F172A;color:#F8FAFC;border:1px solid #475569;border-radius:6px;padding:7px 10px;font-size:12px;" />
+        <button onclick="runRagPolicySearch()" class="btn btn-sm" style="background:#0284C7;color:#FFF;border:none;font-weight:700;">Search RAG</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+        <button class="btn btn-xs" style="background:#0F172A;color:#7DD3FC;border:1px solid #334155;" onclick="runRagPolicySearch('VP escalation ceiling 25000')">VP Ceiling</button>
+        <button class="btn btn-xs" style="background:#0F172A;color:#7DD3FC;border:1px solid #334155;" onclick="runRagPolicySearch('W-9 tax compliance hold')">W-9 Compliance</button>
+        <button class="btn btn-xs" style="background:#0F172A;color:#7DD3FC;border:1px solid #334155;" onclick="runRagPolicySearch('SHA-256 duplicate replay quarantine')">SHA-256 Quarantine</button>
+        <button class="btn btn-xs" style="background:#0F172A;color:#7DD3FC;border:1px solid #334155;" onclick="runRagPolicySearch('DLP PII scrubbing outbound')">Pre-Egress DLP</button>
+      </div>
+    </div>
+    <div id="ragResultArea" style="display:flex;flex-direction:column;gap:10px;"></div>
+  </div>
+
+  <!-- Tab 3: MCP Server Inspector -->
+  <div id="panelMcp" style="padding:18px 20px;overflow-y:auto;flex:1;display:none;flex-direction:column;gap:14px;">
+    <div style="background:#1E293B;border:1px solid #334155;border-radius:10px;padding:12px 14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:12px;font-weight:800;color:#38BDF8;">MCP Server: vexora_mcp_server.py</span>
+        <span style="font-size:10px;background:#0F172A;color:#4ADE80;padding:2px 8px;border-radius:999px;font-weight:700;">JSON-RPC 2.0 stdio Ready</span>
+      </div>
+      <div style="font-size:11px;color:#94A3B8;margin-top:4px;">Launch command for Claude Desktop / Cursor: <code style="color:#E2E8F0;background:#0F172A;padding:2px 6px;border-radius:4px;">python vexora_mcp_server.py</code></div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+        <select id="mcpToolSelect" onchange="onMcpToolChange()" style="flex:1;background:#0F172A;color:#F8FAFC;border:1px solid #475569;border-radius:6px;padding:7px 10px;font-size:12px;"></select>
+        <button onclick="runMcpToolCall()" class="btn btn-sm" style="background:#059669;color:#FFF;border:none;font-weight:700;">Execute tools/call</button>
+      </div>
+      <textarea id="mcpArgsInput" rows="3" style="width:100%;margin-top:8px;background:#0F172A;color:#A5F3FC;border:1px solid #475569;border-radius:6px;padding:8px;font-family:var(--font-mono);font-size:11px;">{"routing_lane": "VP_ESCALATION_GATE", "limit": 5}</textarea>
+    </div>
+    <div id="mcpResultArea" style="display:flex;flex-direction:column;gap:10px;"></div>
+  </div>
+</aside>
+
+<script>
+  function openAdkAgentDrawer(invoiceId = null) {
+    const drawer = document.getElementById("adkMcpDrawer");
+    const backdrop = document.getElementById("adkMcpBackdrop");
+    if (!drawer || !backdrop) return;
+    drawer.style.display = "flex";
+    backdrop.style.display = "block";
+
+    const sel = document.getElementById("adkInvoiceSelect");
+    const invs = Array.isArray(APP_DATA?.invoices) ? APP_DATA.invoices : [];
+    const candidates = invs.filter(i => (i.routing_lane || "") !== "AUTO_APPROVED");
+    const list = candidates.length ? candidates : invs;
+    sel.innerHTML = list.map(i =>
+      `<option value="${i.id}">${i.id} - ${i.supplier || i.supplier_name} ($${Number(i.amount ?? 0).toLocaleString()}) [${i.routing_lane || i.status}]</option>`
+    ).join("");
+    if (invoiceId) sel.value = invoiceId;
+
+    switchAdkMcpTab("adk");
+    runAdkInvestigation();
+    loadMcpManifest();
+  }
+
+  function closeAdkAgentDrawer() {
+    document.getElementById("adkMcpDrawer").style.display = "none";
+    document.getElementById("adkMcpBackdrop").style.display = "none";
+  }
+
+  function switchAdkMcpTab(tab) {
+    ["adk", "rag", "mcp"].forEach(t => {
+      document.getElementById("panel" + t.charAt(0).toUpperCase() + t.slice(1)).style.display = (t === tab) ? "flex" : "none";
+      const btn = document.getElementById("tabBtn" + t.charAt(0).toUpperCase() + t.slice(1));
+      btn.style.background = (t === tab) ? "#4F46E5" : "#334155";
+      btn.style.color = (t === tab) ? "#FFFFFF" : "#CBD5E1";
+    });
+    if (tab === "rag") runRagPolicySearch();
+  }
+
+  async function runAdkInvestigation() {
+    const invId = document.getElementById("adkInvoiceSelect").value;
+    const area = document.getElementById("adkResultArea");
+    area.innerHTML = `<div style="color:#94A3B8;font-size:12px;">Running 4-step Google ADK governance tools for ${invId}...</div>`;
+    const res = await apiRequest("/api/agent/investigate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ invoice_id: invId })
+    });
+    if (!res.ok) {
+      area.innerHTML = `<div style="color:#FCA5A5;">${res.error || "Investigation failed"}</div>`;
+      return;
+    }
+    const riskColor = res.risk_level === "CRITICAL" ? "#EF4444" : (res.risk_level === "HIGH" ? "#F59E0B" : "#22C55E");
+    const canApprove = res.recommended_action === "APPROVE_VIA_WEBHOOK" || res.recommended_action === "ESCALATE_TO_VP";
+
+    area.innerHTML = `
+      <div style="background:#1E293B;border:1px solid #4F46E5;border-radius:10px;padding:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span style="font-size:11px;font-weight:700;color:#A5B4FC;">Runtime: ${res.agent_runtime}</span>
+          <span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#0F172A;color:${riskColor};">RISK: ${res.risk_level}</span>
+        </div>
+        <div style="font-size:13px;line-height:1.5;color:#F8FAFC;font-weight:500;">${res.executive_brief}</div>
+        <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid #334155;">
+          <span style="font-size:11px;color:#94A3B8;">Recommended Action: <strong style="color:#38BDF8;">${res.recommended_action}</strong></span>
+          ${canApprove ? `<button class="btn btn-xs" style="background:#059669;color:#FFF;border:none;font-weight:700;" onclick="submitHitlDecision('${res.invoice_id}', 'APPROVE')">Approve via HITL Gate</button>` : ""}
+        </div>
+      </div>
+
+      <div style="font-size:11px;font-weight:800;color:#94A3B8;text-transform:uppercase;">ADK Tool Execution Trace</div>
+      ${(res.tool_trace || []).map(st => `
+        <div style="background:#1E293B;border:1px solid #334155;border-radius:8px;padding:10px 12px;">
+          <div style="display:flex;justify-content:space-between;font-size:11px;">
+            <span style="font-weight:800;color:#38BDF8;">Step ${st.step}: ${st.tool}</span>
+            <span style="color:#64748B;font-family:var(--font-mono);">${st.latency_ms} ms</span>
+          </div>
+          <div style="font-size:12px;color:#E2E8F0;margin-top:4px;">${st.summary}</div>
+        </div>
+      `).join("")}
+
+      <div style="font-size:11px;font-weight:800;color:#94A3B8;text-transform:uppercase;">Cited Hybrid RAG Policies</div>
+      ${(res.policy_citations || []).map(c => `
+        <div style="background:#0F172A;border:1px solid #334155;border-radius:8px;padding:10px 12px;">
+          <div style="display:flex;justify-content:space-between;font-size:11px;">
+            <span style="font-weight:800;color:#A5B4FC;">[${c.doc_id}] ${c.title}</span>
+            <span style="color:#4ADE80;font-family:var(--font-mono);">Hybrid: ${c.hybrid_score}</span>
+          </div>
+          <div style="font-size:11px;color:#CBD5E1;margin-top:4px;line-height:1.45;">${c.excerpt}</div>
+        </div>
+      `).join("")}
+    `;
+  }
+
+  async function runRagPolicySearch(overrideQ = null) {
+    const inp = document.getElementById("ragQueryInput");
+    if (overrideQ) inp.value = overrideQ;
+    const q = inp.value;
+    const area = document.getElementById("ragResultArea");
+    const data = await apiRequest(`/api/rag/search?q=${encodeURIComponent(q)}&top_k=4`);
+    area.innerHTML = (data.results || []).map(r => `
+      <div style="background:#1E293B;border:1px solid #334155;border-radius:8px;padding:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <span style="font-size:12px;font-weight:800;color:#38BDF8;">[${r.doc_id}] ${r.title}</span>
+          <span style="font-size:10px;font-family:var(--font-mono);color:#4ADE80;">Hybrid ${r.hybrid_score} (BM25 ${r.bm25_score} | Sem ${r.semantic_score})</span>
+        </div>
+        <div style="font-size:10px;color:#94A3B8;margin-top:2px;">Category: ${r.category}</div>
+        <div style="font-size:12px;color:#E2E8F0;margin-top:6px;line-height:1.45;">${r.excerpt}</div>
+      </div>
+    `).join("");
+  }
+
+  async function loadMcpManifest() {
+    const data = await apiRequest("/api/mcp/manifest");
+    const sel = document.getElementById("mcpToolSelect");
+    if (!sel) return;
+    sel.innerHTML = (data.tools || []).map(t => `<option value="${t.name}">${t.name} - ${t.description.slice(0, 58)}...</option>`).join("");
+    onMcpToolChange();
+  }
+
+  function onMcpToolChange() {
+    const tool = document.getElementById("mcpToolSelect").value;
+    const box = document.getElementById("mcpArgsInput");
+    const samples = {
+      list_routed_invoices: '{"routing_lane": "VP_ESCALATION_GATE", "limit": 5}',
+      get_po_utilization: '{"invoice_id": "INV-1064"}',
+      search_procurement_policy: '{"query": "SOC2 compliance and net 45 terms", "top_k": 3}',
+      investigate_invoice_adk: '{"invoice_id": "INV-1064"}',
+      trigger_webhook_approval: '{"invoice_id": "INV-1061", "decision": "APPROVE"}'
+    };
+    box.value = samples[tool] || "{}";
+  }
+
+  async function runMcpToolCall() {
+    const tool = document.getElementById("mcpToolSelect").value;
+    const area = document.getElementById("mcpResultArea");
+    let args = {};
+    try {
+      args = JSON.parse(document.getElementById("mcpArgsInput").value || "{}");
+    } catch (e) {
+      area.innerHTML = `<div style="color:#FCA5A5;font-size:12px;">Invalid JSON arguments: ${e.message}</div>`;
+      return;
+    }
+    const res = await apiRequest("/api/mcp/call", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: tool, arguments: args })
+    });
+    area.innerHTML = `
+      <div style="font-size:11px;font-weight:700;color:#4ADE80;">JSON-RPC 2.0 Response (${tool}):</div>
+      <pre style="background:#020617;border:1px solid #334155;border-radius:8px;padding:12px;color:#A5F3FC;font-size:11px;overflow-x:auto;max-height:360px;">${JSON.stringify(res, null, 2)}</pre>
+    `;
+  }
+
+  async function submitHitlDecision(invoiceId, decision = "APPROVE") {
+    const res = await apiRequest(`/api/invoices/${encodeURIComponent(invoiceId)}/decision`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ decision, reviewer: "Decision-Maker / VP" })
+    });
+    if (res && res.ok) {
+      closeAdkAgentDrawer();
+      if (typeof loadAllData === "function") {
+        await loadAllData();
+      } else if (typeof fetchBootstrap === "function") {
+        await fetchBootstrap();
+      } else {
+        window.location.reload();
+      }
+    }
+  }
+
+</script>
+
 </body>
 </html>
 
