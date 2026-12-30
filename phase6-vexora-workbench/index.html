@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -1484,7 +1484,7 @@ uvicorn vexora_server:app --reload --port 8000</pre>
       const linkedInvs = APP_DATA.invoices.filter(i => i.po === poNum);
 
       document.getElementById("drawerSubtitle").textContent = "Purchase Order Record (SQLite)";
-      document.getElementById("drawerTitle").textContent = `${po.po} &mdash; ${po.supplier}`;
+      document.getElementById("drawerTitle").textContent = `${po.po} \u2014 ${po.supplier}`;
       document.getElementById("drawerContent").innerHTML = `
         <div style="background:var(--sky-50); border:1px solid #BAE6FD; padding:12px; border-radius:6px;">
           <div><strong>Description:</strong> ${po.desc}</div>
@@ -1514,7 +1514,7 @@ uvicorn vexora_server:app --reload --port 8000</pre>
       if (!inv) return;
 
       document.getElementById("drawerSubtitle").textContent = "Accounts Payable Invoice (SQLite)";
-      document.getElementById("drawerTitle").textContent = `${inv.id} &mdash; ${inv.supplier}`;
+      document.getElementById("drawerTitle").textContent = `${inv.id} \u2014 ${inv.supplier}`;
       document.getElementById("drawerContent").innerHTML = `
         <div style="background:var(--bg-subtle); border:1px solid var(--border-med); padding:12px; border-radius:6px;">
           <div style="display:flex; justify-content:space-between;">
@@ -2634,4 +2634,5 @@ window.refreshGovernanceProof = async function(forceRun) {
 
 </body>
 </html>
+
 
